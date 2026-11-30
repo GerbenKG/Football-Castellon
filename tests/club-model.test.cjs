@@ -21,6 +21,10 @@ test('forecast handles decimal amounts, losses and an empty season',()=>{
 });
 
 
+test('written-off fees are not counted as member-open payments',()=>{
+ const history={items:[{id:'open',paid:false},{id:'paid',paid:true},{id:'loss',paid:false,written_off:true}]};
+ assert.deepEqual(M.openPayments(history).map(p=>p.id),['open']);
+});
 test('Player of the Match vote summary counts all votes and reports percentages including ties',()=>{
  const votes={'a':3,'b':1,'c':2},total=Object.values(votes).reduce((n,v)=>n+v,0);
  const rows=Object.entries(votes).map(([playerId,count])=>({playerId,count,percent:Math.round(count/total*100)})).sort((a,b)=>b.count-a.count);
