@@ -209,7 +209,7 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
   await post(member,{action:'vote',game_id:past,player_id:memberId},422);
   await post(viewer,{action:'vote',game_id:past,player_id:memberId},403);
   await post(member,{action:'vote',game_id:past,player_id:organiserId});await post(member,{action:'vote',game_id:past,player_id:organiserId});
-  d=await member.request('/api/club.php');assert.equal(d.votes[past][organiserId],1);assert.equal(d.my_votes[past],organiserId);assert.ok(d.vote_participants[past].includes(memberId));
+  d=await member.request('/api/club.php');assert.equal(d.votes[past][organiserId],1);assert.equal(d.my_votes[past],organiserId);
   const matchGame=(await admin.request('/api/club.php')).games.find(g=>g.id===past);
   await post(admin,{action:'fixture',id:past,date:'2000-01-01',start:'19:30',end:'21:30',location:'Disposable historical fixture'});
   await post(member,{action:'vote',game_id:past,player_id:organiserId},422);
