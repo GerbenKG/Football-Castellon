@@ -137,6 +137,8 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
   const selected=await admin.request('/api/club.php?finance_season='+seasonId);assert.equal(selected.finance.season.id,seasonId);assert.ok(Array.isArray(selected.finance.tickets));assert.ok(Array.isArray(selected.finance.game_payments));
   await admin.request('/api/club.php?finance_season=00000000-0000-4000-8000-000000000000',undefined,422);
   const target=d.signups.find(r=>r.game_id===gid&&r.player_id===d.user.player_id);
+  const futurePayment=(await admin.request('/api/data.php?table=game_players&filters='+encodeURIComponent(JSON.stringify([{column:'game_id',operator:'eq',value:gid},{column:'paid',operator:'eq',value:false}])))).data.find(r=>r.player_id===organiserId);
+  if(futurePayment)await post(finance,{action:'write_off_payment',id:futurePayment.id,type:'game'},422);
   await admin.request('/api/data.php?table=game_players',{action:'update',data:{paid:true},filters:[{column:'id',operator:'eq',value:target.id}]});
   await post(member,{action:'squad_remove',game_id:gid,id:target.id},403);
   await post(organiser,{action:'squad_remove',game_id:gid,id:target.id});
