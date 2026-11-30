@@ -9,6 +9,7 @@ function ensureClubSchema(PDO $pdo): void
     ensureClubPagePermissions($pdo);
     if (!$pdo->query("SHOW COLUMNS FROM game_players LIKE 'team_name'")->fetch()) $pdo->exec('ALTER TABLE game_players ADD COLUMN IF NOT EXISTS team_name VARCHAR(80) NULL');
     if (!$pdo->query("SHOW COLUMNS FROM game_players LIKE 'payment_written_off'")->fetch()) $pdo->exec('ALTER TABLE game_players ADD COLUMN payment_written_off BOOLEAN NOT NULL DEFAULT FALSE');
+    // Legacy schemas may have acquired this column during a pre-release test; keep it consistent with the sample schema.
     if (!$pdo->query("SHOW COLUMNS FROM players LIKE 'birthday_month'")->fetch()) $pdo->exec('ALTER TABLE players ADD COLUMN birthday_month TINYINT UNSIGNED NULL');
     if (!$pdo->query("SHOW COLUMNS FROM players LIKE 'birthday_day'")->fetch()) $pdo->exec('ALTER TABLE players ADD COLUMN birthday_day TINYINT UNSIGNED NULL');
     $pdo->exec("CREATE TABLE IF NOT EXISTS club_records (
