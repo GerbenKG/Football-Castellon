@@ -76,7 +76,9 @@ role_permissions. Member previews are read-only.
 The API validates table names, columns, filters and permissions on the server.
 Writes require the session-bound CSRF token. Payment permission is separate from
 attendance permission. Game payments use game_players.paid, and season tickets use
-finance_season_tickets. Ordinary saves never delete unrelated rows.
+finance_season_tickets. A treasurer can write off an unpaid match fee: it remains
+recorded as unpaid, is removed from open fees and forecasts, and receives no
+further payment reminders or follow-up. The write-off is audited separately. Ordinary saves never delete unrelated rows.
 
 ## Verification
 
@@ -337,3 +339,8 @@ Checks: `node tests/activity-model.test.cjs`, `php -d extension=pdo_mysql
 tests/presence-local.test.php` and `node tests/club-local.test.cjs`. Local tests use
 the isolated sample database only and verify tab departure, expiry, host isolation,
 private last-sign-in history and preview protections.
+
+
+## Match-fee write-offs
+
+A Treasurer can select **Write off** on an unpaid match fee in Club Office → Finances → Payments. This records that the club accepts the loss rather than treating the fee as received. The original payment remains unpaid for historical accuracy, is excluded from outstanding fees and forecasts, and any pending transfer report is cleared. Players cannot report a written-off fee as paid. Only accounts with `payments.manage` can write off a fee; the action is CSRF-protected and recorded in the finance audit log. The additive `game_players.payment_written_off` column is created automatically by the existing club schema migration and is also present in the local sample schema.
