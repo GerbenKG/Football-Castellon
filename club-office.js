@@ -89,6 +89,10 @@
    const ticket=f.tickets.find(t=>t.id===id),available=d.players.filter(p=>!p.archived_at&&!f.tickets.some(t=>t.player_id===p.id));
    h.showDialog(ticket?'Edit '+ticket.name+'’s ticket':'Assign a season ticket',f.season.name,(ticket?'':`<label class="field">Player<select name="player_id" required><option value="">Choose a player…</option>${available.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>`)+field('Ticket amount (€)','amount',ticket?.amount??f.season.season_ticket_amount,'number','required min="0" max="999999.99" step="0.01"')+`<label class="checkbox"><input name="paid" type="checkbox" ${ticket?.paid?'checked':''}> The club has received this payment</label><p class="notice">A season ticket covers match fees in this season. Existing game payment records are kept.</p>`,fd=>{const paid=fd.has('paid');return write('finance_season_tickets',{...(ticket?{}:{season_id:f.season.id,player_id:fd.get('player_id')}),amount:Number(fd.get('amount')),paid,paid_on:paid?(ticket?.paid_on||d.server_date):null},ticket?.id);},'Save ticket');return;
   }
+  if(a==='write-off-payment'){
+   if(b.dataset.type!=='game')throw new Error('Only match fees can be written off here.');
+   h.showDialog('Accept this unpaid match fee as a loss?','The player took part, but the club has decided not to pursue the outstanding payment. It remains recorded as unpaid, is excluded from open fees and forecasts, and any pending transfer report is cleared. No reminder or follow-up will be made.','<p class="notice amber">This does not record money received. The write-off is recorded in the finance audit history.</p>',()=>window.api.post('/api/club.php',{action:'write_off_payment',id,type:'game'}),'Write off · No follow-up');return;
+  }
   if(a==='reopen-payment'){
    const type=b.dataset.type;h.showDialog('Mark this payment unpaid?','Only use this to correct the club’s records. This does not issue a refund.','',()=>write(type==='season'?'finance_season_tickets':'game_players',{paid:false,...(type==='season'?{paid_on:null}:{})},id),'Reopen payment');return;
   }
