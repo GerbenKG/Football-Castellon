@@ -121,7 +121,7 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
  } finally {await skillChange(admin,skillPlayer.skill_level===null?null:Number(skillPlayer.skill_level));}
  console.log('PASS owner skill editing persists, accepts levels 1–5 and unset, and rejects invalid or unauthorised changes');
  const create=await admin.request('/api/club.php',{action:'fixture',date:'2099-01-01',start:'19:30',end:'21:30',location:'Disposable club integration fixture'});
- const gid=create.id;let past;
+ const gid=create.id;let past,votingGame;
  const bibCountsBefore=(await admin.request('/api/data.php?table=players')).data.map(p=>({id:p.id,count:p.bibs_taken_count}));
  const post=(s,b,status=200)=>s.request('/api/club.php',b,status);
  let writeOffSeasonId=null;
@@ -183,8 +183,8 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
   const ann=(await member.request('/api/club.php')).announcements.find(a=>!annBefore.some(b=>a.id===b.id));assert.equal(ann.body,'<script>not executed</script>');await post(admin,{action:'remove_announcement',id:ann.id.replace('announcement:','')});
   past=(await post(admin,{action:'fixture',date:'2000-01-01',start:'19:30',end:'21:30',location:'Disposable historical fixture'})).id;
   const memberId=d.user.player_id,organiserId=(await organiser.request('/api/club.php')).user.player_id;
-  const add=async pid=>(await admin.request('/api/data.php?table=game_players',{action:'insert',data:{game_id:past,player_id:pid,playing:true,paid:false}})).data[0];
-  const r1=await add(memberId),r2=await add(organiserId);
+  const add=async (gameId,pid)=>(await admin.request('/api/data.php?table=game_players',{action:'insert',data:{game_id:gameId,player_id:pid,playing:true,paid:false}})).data[0];
+  const r1=await add(past,memberId),r2=await add(past,organiserId);
   await post(member,{action:'lineup_draft',game_id:past,team_count:3},403);
   await post(admin,{action:'lineup_draft',game_id:past,team_count:3},422);
   await post(admin,{action:'squad_guest',game_id:past,name:'Disposable lineup guest'});
@@ -206,13 +206,19 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
 
   await post(admin,{action:'lineup',game_id:past,teams:[[r1.id],[r2.id]]});
   await post(admin,{action:'result',game_id:past,score_a:2,score_b:1,goals:{[memberId]:2,[organiserId]:1},report:'Disposable test result'});
-  await post(member,{action:'vote',game_id:past,player_id:memberId},422);
-  await post(viewer,{action:'vote',game_id:past,player_id:memberId},403);
-  await post(member,{action:'vote',game_id:past,player_id:organiserId});await post(member,{action:'vote',game_id:past,player_id:organiserId});
-  d=await member.request('/api/club.php');assert.equal(d.votes[past][organiserId],1);assert.equal(d.my_votes[past],organiserId);
-  const matchGame=(await admin.request('/api/club.php')).games.find(g=>g.id===past);
-  await post(admin,{action:'fixture',id:past,date:'2000-01-01',start:'19:30',end:'21:30',location:'Disposable historical fixture'});
-  await post(member,{action:'vote',game_id:past,player_id:organiserId},422);
+  const madridParts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  const voteDateObj=new Date(Date.UTC(Number(madridParts.year),Number(madridParts.month)-1,Number(madridParts.day)));if(Number(madridParts.hour)<=8)voteDateObj.setUTCDate(voteDateObj.getUTCDate()-1);
+  const voteDate=voteDateObj.toISOString().slice(0,10);
+  votingGame=(await post(admin,{action:'fixture',date:voteDate,start:'07:00',end:'08:00',location:'Disposable voting fixture'})).id;
+  const vr1=await add(votingGame,memberId),vr2=await add(votingGame,organiserId);
+  await post(admin,{action:'lineup',game_id:votingGame,teams:[[vr1.id],[vr2.id]]});
+  await post(admin,{action:'result',game_id:votingGame,score_a:2,score_b:1,goals:{[memberId]:2,[organiserId]:1},report:'Disposable voting result'});
+  await post(member,{action:'vote',game_id:votingGame,player_id:memberId},422);
+  await post(viewer,{action:'vote',game_id:votingGame,player_id:memberId},403);
+  await post(member,{action:'vote',game_id:votingGame,player_id:organiserId});await post(member,{action:'vote',game_id:votingGame,player_id:organiserId});
+  d=await member.request('/api/club.php');assert.equal(d.votes[votingGame][organiserId],1);assert.equal(d.my_votes[votingGame],organiserId);
+  await post(admin,{action:'fixture',id:votingGame,date:'2000-01-01',start:'07:00',end:'08:00',location:'Disposable closed voting fixture'});
+  await post(member,{action:'vote',game_id:votingGame,player_id:organiserId},422);
   await post(admin,{action:'lineup',game_id:past,teams:[[r1.id],[r1.id]]},422);
   console.log('PASS published results, validated teams, participant-only voting and one vote per member');
   const seasonFixture=await admin.request('/api/data.php?table=finance_seasons',{action:'insert',data:{name:'Disposable write-off test season',starts_on:'2000-01-01',ends_on:'2000-12-31',season_ticket_amount:0,pay_per_game_amount:8}});writeOffSeasonId=seasonFixture.data[0].id;
@@ -239,7 +245,7 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
   if(exp){await post(finance,{action:'pay_expense',id:exp.id});await admin.request('/api/data.php?table=finance_expenses',{action:'delete',filters:[{column:'id',operator:'eq',value:exp.id}]});}
   console.log('PASS transfer reporting requires treasurer confirmation; expense persistence and audit');
   assert.ok((await finance.request('/api/club.php')).audit.some(a=>a.action==='Payment confirmed'));
- } finally {for(const p of bibCountsBefore)await admin.request('/api/data.php?table=players',{action:'update',data:{bibs_taken_count:p.count},filters:[{column:'id',operator:'eq',value:p.id}]});if(writeOffSeasonId)await admin.request('/api/data.php?table=finance_seasons',{action:'delete',filters:[{column:'id',operator:'eq',value:writeOffSeasonId}]});for(const id of [gid,past].filter(Boolean))await admin.request('/api/data.php?table=games',{action:'delete',filters:[{column:'id',operator:'eq',value:id}]});}
+ } finally {for(const p of bibCountsBefore)await admin.request('/api/data.php?table=players',{action:'update',data:{bibs_taken_count:p.count},filters:[{column:'id',operator:'eq',value:p.id}]});if(writeOffSeasonId)await admin.request('/api/data.php?table=finance_seasons',{action:'delete',filters:[{column:'id',operator:'eq',value:writeOffSeasonId}]});for(const id of [gid,past,votingGame].filter(Boolean))await admin.request('/api/data.php?table=games',{action:'delete',filters:[{column:'id',operator:'eq',value:id}]});}
  console.log('PASS disposable match fixtures cleaned up');
  const originalMember=accessBefore.members.find(m=>m.role==='viewer');
  try {
