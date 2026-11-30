@@ -214,7 +214,7 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
   await post(member,{action:'vote',game_id:past,player_id:organiserId},422);
   await post(admin,{action:'lineup',game_id:past,teams:[[r1.id],[r1.id]]},422);
   console.log('PASS published results, validated teams, participant-only voting and one vote per member');
-  const history=await member.request('/api/auth/member-payment-history.php');const due=history.items.find(i=>!i.paid);
+  const history=await member.request('/api/auth/member-payment-history.php');const due=history.items.find(i=>i.id===r1.id&&i.type==='game'&&!i.paid&&!i.written_off);assert.ok(due,'The disposable historical match should have an open match fee to test');
   if(due){
    await post(member,{action:'report_payment',id:due.id,type:due.type});let h=await member.request('/api/auth/member-payment-history.php');assert.equal(h.items.find(i=>i.id===due.id).paid,false);
    if(due.type==='game'){
