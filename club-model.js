@@ -53,6 +53,6 @@
       predictedOpenFees
     };
   }
-  const openPayments=history=>(history?.items||[]).filter(p=>!p.paid);
+  const openPayments=history=>(history?.items||[]).filter(p=>!p.paid&&!p.written_off);
   return {madridNow,started,ended,squad,season,recordedGames,stats,signupState,openPayments,bibs,financeForecast};
 });

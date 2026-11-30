@@ -76,7 +76,9 @@ role_permissions. Member previews are read-only.
 The API validates table names, columns, filters and permissions on the server.
 Writes require the session-bound CSRF token. Payment permission is separate from
 attendance permission. Game payments use game_players.paid, and season tickets use
-finance_season_tickets. Ordinary saves never delete unrelated rows.
+finance_season_tickets. A treasurer can write off an unpaid match fee: it remains
+recorded as unpaid, is removed from open fees and forecasts, and receives no
+further payment reminders or follow-up. The write-off is audited separately. Ordinary saves never delete unrelated rows.
 
 ## Verification
 
@@ -86,8 +88,10 @@ node tests/php-client.test.cjs
 php tests/query.test.php
 php tests/security.test.php
 php tests/data-security.test.php finance-paid
+php tests/data-security.test.php finance-write-off
 php tests/data-security.test.php finance-squad-edit
 php tests/data-security.test.php attendance-paid
+php tests/data-security.test.php attendance-write-off
 php tests/data-security.test.php empty-delete
 php tests/data-security.test.php viewer-paid
 ```
@@ -337,3 +341,13 @@ Checks: `node tests/activity-model.test.cjs`, `php -d extension=pdo_mysql
 tests/presence-local.test.php` and `node tests/club-local.test.cjs`. Local tests use
 the isolated sample database only and verify tab departure, expiry, host isolation,
 private last-sign-in history and preview protections.
+
+
+## Match-fee write-offs
+
+A Treasurer can select **Write off** on an unpaid match fee in Club Office → Finances → Payments. This records that the club accepts the loss rather than treating the fee as received. The original payment remains unpaid for historical accuracy, is excluded from outstanding fees and forecasts, and any pending transfer report is cleared. Players cannot report a written-off fee as paid. Only accounts with `payments.manage` can write off a fee; the action is CSRF-protected and recorded in the finance audit log. The additive `game_players.payment_written_off` column is created automatically by the existing club schema migration and is also present in the local sample schema.
+
+
+## Player of the Match voting
+
+After a two-team match result is recorded, players in that match squad can vote once for a teammate. Votes can be updated until 48 hours after the scheduled end time; the API enforces the deadline. The match page shows the count and share of all votes for each nominated player, identifies the current leader or joint lead, and displays the closed result after the window ends. The clubhouse shows the current leader in **Last recorded result** and prompts signed-in squad members who have not yet voted to participate while voting remains open. The prompt is in-app only; it does not send email or push notifications. Existing per-member vote records are used to avoid repeat invitations without exposing voter identities.

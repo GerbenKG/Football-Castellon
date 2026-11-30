@@ -18,7 +18,7 @@ try {
         if (!is_array($filters) || !is_array($orders)) throw new InvalidArgumentException('Invalid query');
         $canReadPayments = hasPermission($user['role'], 'payments.view');
         if ($table === 'game_players' && !$canReadPayments) {
-            foreach ($filters as $filter) if (($filter['column'] ?? null) === 'paid') jsonResponse(['error' => 'Finance access required'], 403);
+            foreach ($filters as $filter) if (in_array(($filter['column'] ?? null), ['paid', 'payment_written_off'], true)) jsonResponse(['error' => 'Finance access required'], 403);
         }
         $params = [];
         $sql = 'SELECT * FROM `' . $table . '`' . queryFilters($filters, $config['columns'], $params);
@@ -37,7 +37,7 @@ try {
         $stmt->execute(sqlValues($params));
         $rows = normalizeRows($stmt->fetchAll());
         if ($table === 'game_players' && !$canReadPayments) {
-            foreach ($rows as &$row) unset($row['paid']);
+            foreach ($rows as &$row) unset($row['paid'], $row['payment_written_off']);
             unset($row);
         }
         if ($table === 'game_players' && ($_GET['include_players'] ?? '') === '1') {
@@ -70,6 +70,7 @@ try {
         if ($table === 'players' && array_key_exists('skill_level', $row) && $user['role'] !== 'super_admin') jsonResponse(['error' => 'Permission denied'], 403);
         if ($table === 'players' && array_key_exists('skill_level', $row) && $row['skill_level'] !== null && (!is_int($row['skill_level']) || $row['skill_level'] < 1 || $row['skill_level'] > 5)) throw new InvalidArgumentException('Skill level must be a whole number from 1 to 5, or unset');
         if ($table === 'game_players') {
+            if (array_key_exists('payment_written_off', $row)) jsonResponse(['error' => 'Use the dedicated treasurer write-off action'], 403);
             if (!$canWrite && array_diff(array_keys($row), ['paid'])) jsonResponse(['error' => 'Permission denied'], 403);
             if (!$canPay && array_key_exists('paid', $row)) {
                 if ($action === 'insert' && $row['paid'] === false) unset($row['paid']);
@@ -79,7 +80,7 @@ try {
         return $row;
     };
     $financial = in_array($table, ['payments','finance_seasons','finance_season_tickets','finance_expenses'], true)
-        || ($table === 'game_players' && ($action === 'delete' || array_key_exists('paid', $body['data'] ?? [])));
+        || ($table === 'game_players' && ($action === 'delete' || array_key_exists('paid', $body['data'] ?? []) || array_key_exists('payment_written_off', $body['data'] ?? [])));
     if ($action === 'insert' || $action === 'upsert') {
         $data = $body['data'] ?? null;
         if (!is_array($data)) throw new InvalidArgumentException('Invalid data');

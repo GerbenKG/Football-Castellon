@@ -8,6 +8,8 @@ function ensureClubSchema(PDO $pdo): void
 {
     ensureClubPagePermissions($pdo);
     if (!$pdo->query("SHOW COLUMNS FROM game_players LIKE 'team_name'")->fetch()) $pdo->exec('ALTER TABLE game_players ADD COLUMN IF NOT EXISTS team_name VARCHAR(80) NULL');
+    if (!$pdo->query("SHOW COLUMNS FROM game_players LIKE 'payment_written_off'")->fetch()) $pdo->exec('ALTER TABLE game_players ADD COLUMN payment_written_off BOOLEAN NOT NULL DEFAULT FALSE');
+    // Legacy schemas may have acquired this column during a pre-release test; keep it consistent with the sample schema.
     if (!$pdo->query("SHOW COLUMNS FROM players LIKE 'birthday_month'")->fetch()) $pdo->exec('ALTER TABLE players ADD COLUMN birthday_month TINYINT UNSIGNED NULL');
     if (!$pdo->query("SHOW COLUMNS FROM players LIKE 'birthday_day'")->fetch()) $pdo->exec('ALTER TABLE players ADD COLUMN birthday_day TINYINT UNSIGNED NULL');
     $pdo->exec("CREATE TABLE IF NOT EXISTS club_records (
@@ -171,15 +173,17 @@ function clubFinance(PDO $pdo, ?string $seasonId = null): array
         if ($t['paid']) $income += (float) $t['amount'];
         else $due[] = ['id' => $t['id'], 'type' => 'season', 'player_id'=>$t['player_id'], 'name' => $t['name'], 'amount' => (float) $t['amount'], 'date' => $season['starts_on'], 'label' => $season['name'] . ' season ticket'];
     }
-    $s = $pdo->prepare('SELECT gp.id,gp.player_id,gp.paid,g.game_date,COALESCE(p.name,gp.guest_name) AS name FROM game_players gp JOIN games g ON g.id=gp.game_id LEFT JOIN players p ON p.id=gp.player_id WHERE gp.playing=1 AND g.game_date BETWEEN ? AND ?');
+    $s = $pdo->prepare('SELECT gp.id,gp.player_id,gp.paid,gp.payment_written_off,g.game_date,g.end_time,COALESCE(p.name,gp.guest_name) AS name FROM game_players gp JOIN games g ON g.id=gp.game_id LEFT JOIN players p ON p.id=gp.player_id WHERE gp.playing=1 AND g.game_date BETWEEN ? AND ?');
     $s->execute([$season['starts_on'], $season['ends_on']]);
     $gamePayments=[];
+    $financeNow = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
     foreach ($s->fetchAll() as $r) {
+        $gameEnded = new DateTimeImmutable($r['game_date'] . ' ' . $r['end_time'], new DateTimeZone('Europe/Madrid')) <= $financeNow;
         if (isset($ticketPlayers[$r['player_id'] ?? ''])) continue;
         $amount = (float) $season['pay_per_game_amount'];
-        $gamePayments[]=['id'=>$r['id'],'type'=>'game','name'=>$r['name'],'player_id'=>$r['player_id'],'amount'=>$amount,'date'=>$r['game_date'],'label'=>'Match fee','paid'=>(bool)$r['paid']];
+        $gamePayments[]=['id'=>$r['id'],'type'=>'game','name'=>$r['name'],'player_id'=>$r['player_id'],'amount'=>$amount,'date'=>$r['game_date'],'label'=>'Match fee','paid'=>(bool)$r['paid'],'written_off'=>(bool)$r['payment_written_off'],'can_write_off'=>$gameEnded];
         if ($r['paid']) $income += $amount;
-        elseif ($r['game_date'] <= (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y-m-d')) $due[] = ['id' => $r['id'], 'type' => 'game', 'player_id'=>$r['player_id'], 'name' => $r['name'], 'amount' => $amount, 'date' => $r['game_date'], 'label' => 'Match fee'];
+        elseif (!$r['payment_written_off'] && $gameEnded) $due[] = ['id' => $r['id'], 'type' => 'game', 'player_id'=>$r['player_id'], 'name' => $r['name'], 'amount' => $amount, 'date' => $r['game_date'], 'label' => 'Match fee', 'can_write_off'=>true];
     }
     $s = $pdo->prepare('SELECT * FROM finance_expenses WHERE season_id=? ORDER BY due_date');
     $s->execute([$season['id']]);
@@ -190,8 +194,8 @@ function clubFinance(PDO $pdo, ?string $seasonId = null): array
 
 function clubPaymentRow(PDO $pdo, string $type, string $id): array
 {
-    if ($type === 'season') $sql = 'SELECT id,player_id,paid FROM finance_season_tickets WHERE id=? FOR UPDATE';
-    elseif ($type === 'game') $sql = 'SELECT gp.id,gp.player_id,gp.paid FROM game_players gp JOIN games g ON g.id=gp.game_id WHERE gp.id=? AND gp.playing=1 AND NOT EXISTS (SELECT 1 FROM finance_season_tickets t JOIN finance_seasons s ON s.id=t.season_id WHERE t.player_id=gp.player_id AND g.game_date BETWEEN s.starts_on AND s.ends_on) FOR UPDATE';
+    if ($type === 'season') $sql = 'SELECT id,player_id,paid,FALSE AS written_off FROM finance_season_tickets WHERE id=? FOR UPDATE';
+    elseif ($type === 'game') $sql = 'SELECT gp.id,gp.player_id,gp.paid,gp.payment_written_off AS written_off,g.game_date,g.end_time FROM game_players gp JOIN games g ON g.id=gp.game_id WHERE gp.id=? AND gp.playing=1 AND NOT EXISTS (SELECT 1 FROM finance_season_tickets t JOIN finance_seasons s ON s.id=t.season_id WHERE t.player_id=gp.player_id AND g.game_date BETWEEN s.starts_on AND s.ends_on) FOR UPDATE';
     else throw new InvalidArgumentException('Invalid payment type');
     $s = $pdo->prepare($sql); $s->execute([$id]);
     $row = $s->fetch();
@@ -209,6 +213,12 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
     foreach($players as &$p)$p['bibs_taken_count']=(int)$p['bibs_taken_count'];unset($p);
     $playerNames=array_column($players,'name','id');
     $games = $pdo->query('SELECT id,game_date,start_time,end_time,location FROM games ORDER BY game_date,start_time')->fetchAll();
+    $matchTimeZone = new DateTimeZone('Europe/Madrid');
+    foreach ($games as &$gameRow) {
+        $voteClosesAt = new DateTimeImmutable($gameRow['game_date'] . ' ' . $gameRow['end_time'], $matchTimeZone);
+        $gameRow['vote_closes_at'] = $voteClosesAt->modify('+48 hours')->format(DateTimeInterface::ATOM);
+    }
+    unset($gameRow);
     $rows = normalizeRows($pdo->query('SELECT id,game_id,player_id,guest_name,took_bibs FROM game_players WHERE playing=1')->fetchAll());
     $records = $pdo->query('SELECT record_key,kind,payload,created_at,updated_at FROM club_records ORDER BY created_at DESC')->fetchAll();
     $announcements = []; $matches = []; $votes = []; $waiting = []; $declined = []; $reports = []; $myVotes = []; $cards = []; $favorites=[]; $gameVotes=[]; $gameVoteLog=[];
@@ -269,7 +279,7 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
     if($user['role']==='super_admin')foreach($pdo->query('SELECT email,display_name,role,active,player_id FROM access_profiles ORDER BY display_name')->fetchAll() as $member){$member['active']=(bool)$member['active'];$member['preview_key']=previewMemberKey($member['email']);$member['favorite_club']=$favorites[hash('sha256',strtolower($member['email']))]??null;$memberAccounts[]=$member;}
     return ['user' => $publicUser, 'preview' => $user['_preview'] ?? null, 'permissions' => $permissions, 'players' => $players, 'games' => $games, 'signups' => $rows,
         'seasons' => $seasons, 'my_tickets' => $myTickets, 'announcements' => $permissions['clubhouse.view'] ? $announcements : [], 'matches' => (object) $matches,
-        'votes' => (object) $votes, 'my_votes' => (object) $myVotes,  'player_cards' => (object) $cards, 'waiting' => $waiting, 'declined' => $declined, 'payment_reports' => $reports, 'lineup_players'=>$lineupPlayers,
+        'votes' => (object) $votes, 'my_votes' => (object) $myVotes, 'player_cards' => (object) $cards, 'waiting' => $waiting, 'declined' => $declined, 'payment_reports' => $reports, 'lineup_players'=>$lineupPlayers,
         'bibs_assignments'=>$pdo->query('SELECT id,game_id,player_id FROM game_players WHERE took_bibs=1 AND player_id IS NOT NULL')->fetchAll(),
         'game_votes'=>(object)$gameVotes, 'game_vote_log'=>$gameVoteLog,
         'finance' => $permissions['payments.view'] ? clubFinance($pdo,$financeSeason) : null,
