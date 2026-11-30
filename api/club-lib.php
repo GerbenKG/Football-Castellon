@@ -238,7 +238,7 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
         if ($record['kind'] === 'vote') {
             $gid = $v['game_id']; $pid = $v['player_id'];
             $votes[$gid][$pid] = ($votes[$gid][$pid] ?? 0) + 1;
-            $voteParticipants[$gid][] = $v['voter_player_id'] ?? null;
+            $voteParticipants[$gid][] = $v['voter_player_id'] ?? ($record['record_key'] === 'vote:' . $gid . ':' . $user['id'] ? $user['player_id'] : null);
             if ($record['record_key'] === 'vote:' . $gid . ':' . $user['id']) $myVotes[$gid] = $pid;
         }
         if ($record['kind'] === 'waiting') $waiting[] = ['game_id' => $v['game_id'], 'player_id' => $v['player_id'], 'joined_at' => $record['created_at']];
