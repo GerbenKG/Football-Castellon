@@ -88,8 +88,10 @@ node tests/php-client.test.cjs
 php tests/query.test.php
 php tests/security.test.php
 php tests/data-security.test.php finance-paid
+php tests/data-security.test.php finance-write-off
 php tests/data-security.test.php finance-squad-edit
 php tests/data-security.test.php attendance-paid
+php tests/data-security.test.php attendance-write-off
 php tests/data-security.test.php empty-delete
 php tests/data-security.test.php viewer-paid
 ```
