@@ -351,3 +351,17 @@ A Treasurer can select **Write off** on an unpaid match fee in Club Office → F
 ## Player of the Match voting
 
 After a two-team match result is recorded, players in that match squad can vote once for a teammate. Votes can be updated until 48 hours after the scheduled end time; the API enforces the deadline. The match page shows the count and share of all votes for each nominated player, identifies the current leader or joint lead, and displays the closed result after the window ends. The clubhouse shows the current leader in **Last recorded result** and prompts signed-in squad members who have not yet voted to participate while voting remains open. The prompt is in-app only; it does not send email or push notifications. Existing per-member vote records are used to avoid repeat invitations without exposing voter identities.
+
+
+## Installed app updates
+
+The PWA service worker is network-only: it does not persist application files or
+private API responses in Cache Storage. Same-origin GET requests bypass the
+browser HTTP cache, and the worker is checked when the app launches, returns to
+the foreground, and once per hour while open. A replacement worker activates
+immediately. Existing open clients receive a **FC Castellón has been updated**
+notice and can refresh when ready, avoiding an unexpected reload while a player
+is entering information. No user action such as reinstalling or clearing browser
+data is required. On iOS, the browser checks for service-worker updates when the
+installed web app is launched or resumed; a closed app cannot be updated in the
+background.
