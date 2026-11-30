@@ -214,7 +214,7 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
     $matchTimeZone = new DateTimeZone('Europe/Madrid');
     foreach ($games as &$gameRow) {
         $voteClosesAt = new DateTimeImmutable($gameRow['game_date'] . ' ' . $gameRow['end_time'], $matchTimeZone);
-        $gameRow['vote_closes_at'] = $voteClosesAt->modify('+2 days')->format(DateTimeInterface::ATOM);
+        $gameRow['vote_closes_at'] = $voteClosesAt->modify('+48 hours')->format(DateTimeInterface::ATOM);
     }
     unset($gameRow);
     $rows = normalizeRows($pdo->query('SELECT id,game_id,player_id,guest_name,took_bibs FROM game_players WHERE playing=1')->fetchAll());
