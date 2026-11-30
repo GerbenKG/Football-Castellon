@@ -222,6 +222,8 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
     $rows = normalizeRows($pdo->query('SELECT id,game_id,player_id,guest_name,took_bibs FROM game_players WHERE playing=1')->fetchAll());
     $records = $pdo->query('SELECT record_key,kind,payload,created_at,updated_at FROM club_records ORDER BY created_at DESC')->fetchAll();
     $announcements = []; $matches = []; $votes = []; $waiting = []; $declined = []; $reports = []; $myVotes = []; $cards = []; $favorites=[]; $gameVotes=[]; $gameVoteLog=[]; $voteParticipants=[];
+    $voterPlayerByUser = [];
+    foreach ($pdo->query('SELECT u.id AS user_id, ap.player_id FROM users u INNER JOIN access_profiles ap ON LOWER(ap.email)=LOWER(u.email) WHERE ap.player_id IS NOT NULL')->fetchAll() as $voterProfile) $voterPlayerByUser[$voterProfile['user_id']] = $voterProfile['player_id'];
     foreach ($records as $record) {
         $v = json_decode($record['payload'], true, 64, JSON_THROW_ON_ERROR);
         if ($record['kind'] === 'announcement') $announcements[] = $v + ['id' => $record['record_key'], 'created_at' => $record['created_at']];
@@ -246,7 +248,9 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
         if ($record['kind'] === 'vote') {
             $gid = $v['game_id']; $pid = $v['player_id'];
             $votes[$gid][$pid] = ($votes[$gid][$pid] ?? 0) + 1;
-            $voteParticipants[$gid][] = $v['voter_player_id'] ?? ($record['record_key'] === 'vote:' . $gid . ':' . $user['id'] ? $user['player_id'] : null);
+            $voteKeyPrefix = 'vote:' . $gid . ':';
+            $voterUserId = str_starts_with($record['record_key'], $voteKeyPrefix) ? substr($record['record_key'], strlen($voteKeyPrefix)) : '';
+            $voteParticipants[$gid][] = $v['voter_player_id'] ?? ($voterPlayerByUser[$voterUserId] ?? null);
             if ($record['record_key'] === 'vote:' . $gid . ':' . $user['id']) $myVotes[$gid] = $pid;
         }
         if ($record['kind'] === 'waiting') $waiting[] = ['game_id' => $v['game_id'], 'player_id' => $v['player_id'], 'joined_at' => $record['created_at']];
