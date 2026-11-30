@@ -207,11 +207,8 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
   await post(member,{action:'vote',game_id:past,player_id:organiserId});await post(member,{action:'vote',game_id:past,player_id:organiserId});
   d=await member.request('/api/club.php');assert.equal(d.votes[past][organiserId],1);assert.equal(d.my_votes[past],organiserId);assert.ok(d.vote_participants[past].includes(memberId));
   const matchGame=(await admin.request('/api/club.php')).games.find(g=>g.id===past);
-  const pastEnd=new Date(past+'T'+matchGame.end_time);pastEnd.setDate(pastEnd.getDate()-2);
-  const pastDate=pastEnd.toISOString().slice(0,10),pastTime=pastEnd.toTimeString().slice(0,5);
-  await admin.request('/api/data.php?table=games',{action:'update',data:{game_date:pastDate,end_time:pastTime},filters:[{column:'id',operator:'eq',value:past}]});
+  await post(admin,{action:'fixture',id:past,date:'2000-01-01',start:'19:30',end:'21:30',location:'Disposable historical fixture'});
   await post(member,{action:'vote',game_id:past,player_id:organiserId},422);
-  await admin.request('/api/data.php?table=games',{action:'update',data:{game_date:'2000-01-01',end_time:'21:30'},filters:[{column:'id',operator:'eq',value:past}]});
   await post(admin,{action:'lineup',game_id:past,teams:[[r1.id],[r1.id]]},422);
   console.log('PASS published results, validated teams, participant-only voting and one vote per member');
   const history=await member.request('/api/auth/member-payment-history.php');const due=history.items.find(i=>!i.paid);
