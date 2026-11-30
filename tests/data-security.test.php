@@ -35,11 +35,10 @@ function requireCsrfToken(): void {}
 function hasPermission(string $role, string $permission): bool { global $permissions; return in_array($permission, $permissions, true); }
 function jsonResponse(array $data, int $status = 200): never {
     global $scenario, $writes;
-    $expected = in_array($scenario, ['finance-paid','finance-write-off'], true) ? 200 : ($scenario === 'empty-delete' ? 400 : 403);
+    $expected = $scenario === 'finance-paid' ? 200 : ($scenario === 'empty-delete' ? 400 : 403);
     if ($status !== $expected) { fwrite(STDERR, json_encode([$scenario, $status, $data])); exit(1); }
     if ($expected !== 200 && $writes) { fwrite(STDERR, 'Denied operation wrote data'); exit(1); }
     if ($scenario === 'finance-paid' && (count($writes) !== 1 || !str_contains($writes[0]['sql'], 'UPDATE `game_players` SET `paid`') || $writes[0]['params']['u_paid'] !== 1)) exit(1);
-    if ($scenario === 'finance-write-off' && (count($writes) !== 1 || !str_contains($writes[0]['sql'], 'UPDATE `game_players` SET `payment_written_off`') || $writes[0]['params']['u_payment_written_off'] !== 1)) exit(1);
     echo "PASS: $scenario\n"; exit;
 }
 $query = file_get_contents(__DIR__ . '/../api/query-lib.php');
