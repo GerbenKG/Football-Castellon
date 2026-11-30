@@ -80,7 +80,7 @@ try {
         return $row;
     };
     $financial = in_array($table, ['payments','finance_seasons','finance_season_tickets','finance_expenses'], true)
-        || ($table === 'game_players' && ($action === 'delete' || array_key_exists('paid', $body['data'] ?? [])));
+        || ($table === 'game_players' && ($action === 'delete' || array_key_exists('paid', $body['data'] ?? []) || array_key_exists('payment_written_off', $body['data'] ?? [])));
     if ($action === 'insert' || $action === 'upsert') {
         $data = $body['data'] ?? null;
         if (!is_array($data)) throw new InvalidArgumentException('Invalid data');
