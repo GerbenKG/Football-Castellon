@@ -27,7 +27,7 @@ function ensureClubSchema(PDO $pdo): void {}
 function clubAudit(PDO $pdo, array $user, string $action, array $data): void {
     global $writes;
     if (count($writes) !== 1) throw new RuntimeException('Audit must follow the successful financial write');
-    if ($data['table'] !== 'game_players' || $data['changes']['paid'] !== true) throw new RuntimeException('Audit must describe the financial change');
+    if ($data['table'] !== 'game_players' || (($data['changes']['paid'] ?? null) !== true && ($data['changes']['payment_written_off'] ?? null) !== true)) throw new RuntimeException('Audit must describe the financial change');
 }
 function db(): PDO { return new RecordingPDO(); }
 function requireUser(): array { return ['id' => 'user', 'role' => 'fixture']; }
