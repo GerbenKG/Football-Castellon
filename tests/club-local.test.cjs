@@ -124,6 +124,7 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
  const gid=create.id;let past;
  const bibCountsBefore=(await admin.request('/api/data.php?table=players')).data.map(p=>({id:p.id,count:p.bibs_taken_count}));
  const post=(s,b,status=200)=>s.request('/api/club.php',b,status);
+ let writeOffSeasonId=null;
  try {
   await post(admin,{action:'match_settings',game_id:gid,capacity:2,notes:'Capacity integration check'});
   await post(admin,{action:'signup',game_id:gid,join:true});await post(organiser,{action:'signup',game_id:gid,join:true});
