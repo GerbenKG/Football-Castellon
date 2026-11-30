@@ -211,6 +211,12 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
     foreach($players as &$p)$p['bibs_taken_count']=(int)$p['bibs_taken_count'];unset($p);
     $playerNames=array_column($players,'name','id');
     $games = $pdo->query('SELECT id,game_date,start_time,end_time,location FROM games ORDER BY game_date,start_time')->fetchAll();
+    $matchTimeZone = new DateTimeZone('Europe/Madrid');
+    foreach ($games as &$gameRow) {
+        $voteClosesAt = new DateTimeImmutable($gameRow['game_date'] . ' ' . $gameRow['end_time'], $matchTimeZone);
+        $gameRow['vote_closes_at'] = $voteClosesAt->modify('+2 days')->format(DateTimeInterface::ATOM);
+    }
+    unset($gameRow);
     $rows = normalizeRows($pdo->query('SELECT id,game_id,player_id,guest_name,took_bibs FROM game_players WHERE playing=1')->fetchAll());
     $records = $pdo->query('SELECT record_key,kind,payload,created_at,updated_at FROM club_records ORDER BY created_at DESC')->fetchAll();
     $announcements = []; $matches = []; $votes = []; $waiting = []; $declined = []; $reports = []; $myVotes = []; $cards = []; $favorites=[]; $gameVotes=[]; $gameVoteLog=[]; $voteParticipants=[];
