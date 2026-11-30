@@ -211,7 +211,7 @@ try {
             $game = clubLockGame($pdo, $id);
             $data = clubRecord($pdo, 'match:' . $id);
             if (clubDateTime($game, true) > new DateTimeImmutable('now') || !isset($data['score_a'])) throw new InvalidArgumentException('Voting opens after the result is recorded');
-            $votingClosesAt = clubDateTime($game, true)->modify('+2 days');
+            $votingClosesAt = clubDateTime($game, true)->modify('+48 hours');
             if (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')) >= $votingClosesAt) throw new InvalidArgumentException('Voting closed two days after the match ended');
             if (!$user['player_id'] || $pid === $user['player_id']) throw new InvalidArgumentException('Choose a teammate');
             $s = $pdo->prepare('SELECT player_id FROM game_players WHERE game_id=? AND playing=1 AND player_id IS NOT NULL');
