@@ -227,7 +227,7 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
     await post(member,{action:'report_payment',id:due.id,type:due.type},422);
     await post(finance,{action:'confirm_payment',id:due.id,type:due.type});
     h=await member.request('/api/auth/member-payment-history.php');assert.equal(h.items.find(i=>i.id===due.id).paid,true);
-    await admin.request('/api/data.php?table=game_players',{action:'update',data:{paid:false,payment_written_off:false},filters:[{column:'id',operator:'eq',value:due.id}]});
+    await admin.request('/api/data.php?table=game_players',{action:'update',data:{paid:false},filters:[{column:'id',operator:'eq',value:due.id}]});
    }else{
     await post(finance,{action:'confirm_payment',id:due.id,type:due.type});h=await member.request('/api/auth/member-payment-history.php');assert.equal(h.items.find(i=>i.id===due.id).paid,true);
     await admin.request('/api/data.php?table=finance_season_tickets',{action:'update',data:{paid:false,paid_on:null},filters:[{column:'id',operator:'eq',value:due.id}]});
