@@ -221,6 +221,7 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
     await post(organiser,{action:'write_off_payment',id:due.id,type:due.type},403);
     await post(finance,{action:'write_off_payment',id:due.id,type:due.type});
     const written=(await finance.request('/api/club.php')).finance.game_payments.find(i=>i.id===due.id);assert.equal(written.written_off,true);assert.ok(!(await finance.request('/api/club.php')).finance.due.some(i=>i.id===due.id));
+    const memberAfterWriteOff=await member.request('/api/auth/member-payment-history.php');assert.equal(memberAfterWriteOff.items.find(i=>i.id===due.id).written_off,true);assert.equal(memberAfterWriteOff.summary.open,h.summary.open-1);
     await post(member,{action:'report_payment',id:due.id,type:due.type},422);
     await post(finance,{action:'confirm_payment',id:due.id,type:due.type});
     h=await member.request('/api/auth/member-payment-history.php');assert.equal(h.items.find(i=>i.id===due.id).paid,true);
