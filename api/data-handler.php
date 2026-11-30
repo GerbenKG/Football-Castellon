@@ -18,7 +18,7 @@ try {
         if (!is_array($filters) || !is_array($orders)) throw new InvalidArgumentException('Invalid query');
         $canReadPayments = hasPermission($user['role'], 'payments.view');
         if ($table === 'game_players' && !$canReadPayments) {
-            foreach ($filters as $filter) if (($filter['column'] ?? null) === 'paid') jsonResponse(['error' => 'Finance access required'], 403);
+            foreach ($filters as $filter) if (in_array(($filter['column'] ?? null), ['paid', 'payment_written_off'], true)) jsonResponse(['error' => 'Finance access required'], 403);
         }
         $params = [];
         $sql = 'SELECT * FROM `' . $table . '`' . queryFilters($filters, $config['columns'], $params);
@@ -37,7 +37,7 @@ try {
         $stmt->execute(sqlValues($params));
         $rows = normalizeRows($stmt->fetchAll());
         if ($table === 'game_players' && !$canReadPayments) {
-            foreach ($rows as &$row) unset($row['paid']);
+            foreach ($rows as &$row) unset($row['paid'], $row['payment_written_off']);
             unset($row);
         }
         if ($table === 'game_players' && ($_GET['include_players'] ?? '') === '1') {
