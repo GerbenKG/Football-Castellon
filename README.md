@@ -344,3 +344,8 @@ private last-sign-in history and preview protections.
 ## Match-fee write-offs
 
 A Treasurer can select **Write off** on an unpaid match fee in Club Office → Finances → Payments. This records that the club accepts the loss rather than treating the fee as received. The original payment remains unpaid for historical accuracy, is excluded from outstanding fees and forecasts, and any pending transfer report is cleared. Players cannot report a written-off fee as paid. Only accounts with `payments.manage` can write off a fee; the action is CSRF-protected and recorded in the finance audit log. The additive `game_players.payment_written_off` column is created automatically by the existing club schema migration and is also present in the local sample schema.
+
+
+## Player of the Match voting
+
+After a two-team match result is recorded, players in that match squad can vote once for a teammate. Votes can be updated until 48 hours after the scheduled end time; the API enforces the deadline. The match page shows the count and share of all votes for each nominated player, identifies the current leader or joint lead, and displays the closed result after the window ends. The clubhouse shows the current leader in **Last recorded result** and prompts signed-in squad members who have not yet voted to participate while voting remains open. The prompt is in-app only; it does not send email or push notifications. Older vote records remain readable; historical votes that predate voter identity tracking may not suppress an individual invitation.
