@@ -243,6 +243,7 @@ try {
             $row = clubPaymentRow($pdo, $type, $id);
             if (!$user['player_id'] || $row['player_id'] !== $user['player_id']) throw new DomainException('You can only report your own payments');
             if ($row['paid']) throw new InvalidArgumentException('This payment has already been confirmed');
+            if (!empty($row['written_off'])) throw new InvalidArgumentException('This payment has been written off; contact the treasurer if this is incorrect');
             clubPut($pdo, 'payment:' . $type . ':' . $id, 'payment_report', ['id'=>$id,'type'=>$type,'player_id'=>$user['player_id'],'status'=>'pending','reported_at'=>gmdate('c')], $user);
             clubAudit($pdo, $user, 'Transfer reported', ['id'=>$id,'type'=>$type]);
             break;
@@ -250,10 +251,20 @@ try {
             clubRequire($user, 'payments.manage');
             $id = clubId($body['id'] ?? null); $type = $body['type'] ?? '';
             clubPaymentRow($pdo, $type, $id);
-            if ($type === 'game') $pdo->prepare('UPDATE game_players SET paid=1 WHERE id=?')->execute([$id]);
+            if ($type === 'game') $pdo->prepare('UPDATE game_players SET paid=1,payment_written_off=0 WHERE id=?')->execute([$id]);
             else $pdo->prepare('UPDATE finance_season_tickets SET paid=1,paid_on=CURDATE() WHERE id=?')->execute([$id]);
             clubDelete($pdo, 'payment:' . $type . ':' . $id);
             clubAudit($pdo, $user, 'Payment confirmed', ['id'=>$id,'type'=>$type]);
+            break;
+        case 'write_off_payment':
+            clubRequire($user, 'payments.manage');
+            $id = clubId($body['id'] ?? null); $type = $body['type'] ?? '';
+            if ($type !== 'game') throw new InvalidArgumentException('Only match fees can be written off here');
+            $row = clubPaymentRow($pdo, $type, $id);
+            if ($row['paid']) throw new InvalidArgumentException('A confirmed payment cannot be written off');
+            $pdo->prepare('UPDATE game_players SET payment_written_off=1 WHERE id=?')->execute([$id]);
+            clubDelete($pdo, 'payment:' . $type . ':' . $id);
+            clubAudit($pdo, $user, 'Match fee written off', ['id'=>$id,'type'=>$type,'amount_not_received'=>true,'follow_up'=>'stopped']);
             break;
         case 'expense':
             clubRequire($user, 'payments.manage');
