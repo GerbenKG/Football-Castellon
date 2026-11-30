@@ -173,15 +173,17 @@ function clubFinance(PDO $pdo, ?string $seasonId = null): array
         if ($t['paid']) $income += (float) $t['amount'];
         else $due[] = ['id' => $t['id'], 'type' => 'season', 'player_id'=>$t['player_id'], 'name' => $t['name'], 'amount' => (float) $t['amount'], 'date' => $season['starts_on'], 'label' => $season['name'] . ' season ticket'];
     }
-    $s = $pdo->prepare('SELECT gp.id,gp.player_id,gp.paid,gp.payment_written_off,g.game_date,COALESCE(p.name,gp.guest_name) AS name FROM game_players gp JOIN games g ON g.id=gp.game_id LEFT JOIN players p ON p.id=gp.player_id WHERE gp.playing=1 AND g.game_date BETWEEN ? AND ?');
+    $s = $pdo->prepare('SELECT gp.id,gp.player_id,gp.paid,gp.payment_written_off,g.game_date,g.end_time,COALESCE(p.name,gp.guest_name) AS name FROM game_players gp JOIN games g ON g.id=gp.game_id LEFT JOIN players p ON p.id=gp.player_id WHERE gp.playing=1 AND g.game_date BETWEEN ? AND ?');
     $s->execute([$season['starts_on'], $season['ends_on']]);
     $gamePayments=[];
+    $financeNow = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
     foreach ($s->fetchAll() as $r) {
+        $gameEnded = new DateTimeImmutable($r['game_date'] . ' ' . $r['end_time'], new DateTimeZone('Europe/Madrid')) <= $financeNow;
         if (isset($ticketPlayers[$r['player_id'] ?? ''])) continue;
         $amount = (float) $season['pay_per_game_amount'];
-        $gamePayments[]=['id'=>$r['id'],'type'=>'game','name'=>$r['name'],'player_id'=>$r['player_id'],'amount'=>$amount,'date'=>$r['game_date'],'label'=>'Match fee','paid'=>(bool)$r['paid'],'written_off'=>(bool)$r['payment_written_off']];
+        $gamePayments[]=['id'=>$r['id'],'type'=>'game','name'=>$r['name'],'player_id'=>$r['player_id'],'amount'=>$amount,'date'=>$r['game_date'],'label'=>'Match fee','paid'=>(bool)$r['paid'],'written_off'=>(bool)$r['payment_written_off'],'can_write_off'=>$gameEnded];
         if ($r['paid']) $income += $amount;
-        elseif (!$r['payment_written_off'] && $r['game_date'] <= (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y-m-d')) $due[] = ['id' => $r['id'], 'type' => 'game', 'player_id'=>$r['player_id'], 'name' => $r['name'], 'amount' => $amount, 'date' => $r['game_date'], 'label' => 'Match fee'];
+        elseif (!$r['payment_written_off'] && $gameEnded) $due[] = ['id' => $r['id'], 'type' => 'game', 'player_id'=>$r['player_id'], 'name' => $r['name'], 'amount' => $amount, 'date' => $r['game_date'], 'label' => 'Match fee', 'can_write_off'=>true];
     }
     $s = $pdo->prepare('SELECT * FROM finance_expenses WHERE season_id=? ORDER BY due_date');
     $s->execute([$season['id']]);
@@ -193,7 +195,7 @@ function clubFinance(PDO $pdo, ?string $seasonId = null): array
 function clubPaymentRow(PDO $pdo, string $type, string $id): array
 {
     if ($type === 'season') $sql = 'SELECT id,player_id,paid,FALSE AS written_off FROM finance_season_tickets WHERE id=? FOR UPDATE';
-    elseif ($type === 'game') $sql = 'SELECT gp.id,gp.player_id,gp.paid,gp.payment_written_off AS written_off FROM game_players gp JOIN games g ON g.id=gp.game_id WHERE gp.id=? AND gp.playing=1 AND NOT EXISTS (SELECT 1 FROM finance_season_tickets t JOIN finance_seasons s ON s.id=t.season_id WHERE t.player_id=gp.player_id AND g.game_date BETWEEN s.starts_on AND s.ends_on) FOR UPDATE';
+    elseif ($type === 'game') $sql = 'SELECT gp.id,gp.player_id,gp.paid,gp.payment_written_off AS written_off,g.game_date,g.end_time FROM game_players gp JOIN games g ON g.id=gp.game_id WHERE gp.id=? AND gp.playing=1 AND NOT EXISTS (SELECT 1 FROM finance_season_tickets t JOIN finance_seasons s ON s.id=t.season_id WHERE t.player_id=gp.player_id AND g.game_date BETWEEN s.starts_on AND s.ends_on) FOR UPDATE';
     else throw new InvalidArgumentException('Invalid payment type');
     $s = $pdo->prepare($sql); $s->execute([$id]);
     $row = $s->fetch();
