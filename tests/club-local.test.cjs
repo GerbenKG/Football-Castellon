@@ -209,7 +209,21 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
   await post(admin,{action:'lineup',game_id:past,teams:[[r1.id],[r1.id]]},422);
   console.log('PASS published results, validated teams, participant-only voting and one vote per member');
   const history=await member.request('/api/auth/member-payment-history.php');const due=history.items.find(i=>!i.paid);
-  if(due){await post(member,{action:'report_payment',id:due.id,type:due.type});let h=await member.request('/api/auth/member-payment-history.php');assert.equal(h.items.find(i=>i.id===due.id).paid,false);await post(finance,{action:'confirm_payment',id:due.id,type:due.type});h=await member.request('/api/auth/member-payment-history.php');assert.equal(h.items.find(i=>i.id===due.id).paid,true);await admin.request('/api/data.php?table='+(due.type==='game'?'game_players':'finance_season_tickets'),{action:'update',data:{paid:false,...(due.type==='season'?{paid_on:null}:{})},filters:[{column:'id',operator:'eq',value:due.id}]});}
+  if(due){
+   await post(member,{action:'report_payment',id:due.id,type:due.type});let h=await member.request('/api/auth/member-payment-history.php');assert.equal(h.items.find(i=>i.id===due.id).paid,false);
+   if(due.type==='game'){
+    await post(organiser,{action:'write_off_payment',id:due.id,type:due.type},403);
+    await post(finance,{action:'write_off_payment',id:due.id,type:due.type});
+    const written=(await finance.request('/api/club.php')).finance.game_payments.find(i=>i.id===due.id);assert.equal(written.written_off,true);assert.ok(!(await finance.request('/api/club.php')).finance.due.some(i=>i.id===due.id));
+    await post(member,{action:'report_payment',id:due.id,type:due.type},422);
+    await post(finance,{action:'confirm_payment',id:due.id,type:due.type});
+    h=await member.request('/api/auth/member-payment-history.php');assert.equal(h.items.find(i=>i.id===due.id).paid,true);
+    await admin.request('/api/data.php?table=game_players',{action:'update',data:{paid:false,payment_written_off:false},filters:[{column:'id',operator:'eq',value:due.id}]});
+   }else{
+    await post(finance,{action:'confirm_payment',id:due.id,type:due.type});h=await member.request('/api/auth/member-payment-history.php');assert.equal(h.items.find(i=>i.id===due.id).paid,true);
+    await admin.request('/api/data.php?table=finance_season_tickets',{action:'update',data:{paid:false,paid_on:null},filters:[{column:'id',operator:'eq',value:due.id}]});
+   }
+  }
   const expenses=(await finance.request('/api/club.php')).finance.expenses;
   await post(finance,{action:'expense',season_id:d.seasons[0].id,amount:12.34,date:'2000-01-01',description:'Disposable test expense',category:'Equipment'});
   const exp=(await finance.request('/api/club.php')).finance.expenses.find(e=>!expenses.some(b=>b.id===e.id));
