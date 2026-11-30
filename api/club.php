@@ -264,6 +264,8 @@ try {
             if ($type !== 'game') throw new InvalidArgumentException('Only match fees can be written off here');
             $row = clubPaymentRow($pdo, $type, $id);
             if ($row['paid']) throw new InvalidArgumentException('A confirmed payment cannot be written off');
+            $matchEnd = new DateTimeImmutable($row['game_date'] . ' ' . $row['end_time'], new DateTimeZone('Europe/Madrid'));
+            if ($matchEnd > new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'))) throw new InvalidArgumentException('A match fee can only be written off after the match has ended');
             $pdo->prepare('UPDATE game_players SET payment_written_off=1 WHERE id=?')->execute([$id]);
             clubDelete($pdo, 'payment:' . $type . ':' . $id);
             clubAudit($pdo, $user, 'Match fee written off', ['id'=>$id,'type'=>$type,'amount_not_received'=>true,'follow_up'=>'stopped']);
