@@ -87,6 +87,36 @@
     return heading('Fixtures & results','The football comes first.','Find your next game, claim your place and relive the last one.',can('games.manage')?btn(icon('plus',15)+' New match','fixture'):'')+`<div class="filters" aria-label="Match filters">${[['upcoming','Upcoming'],['mine','My matches'],['archive','Season archive']].map(([v,t])=>`<button data-filter="${v}" class="${filter===v?'active':''}" aria-pressed="${filter===v}">${t}</button>`).join('')}</div>${filter==='archive'?`<label class="field" style="max-width:240px">Season<select id="archive-season"><option value="">All seasons</option>${data.seasons.map(s=>`<option value="${s.id}" ${archiveSeason===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`:''}${items||`<div class="panel">${empty('No matches here yet',filter==='mine'?'Join an upcoming match to see it here.':'The next fixtures will appear here when they’re available.','calendar')}</div>`}`;
   }
 
+  function playerOfMatchVoting(id,g,m,rows,ended,myPlaying){
+    if(!ended||m.score_a===undefined||m.teams?.length===3)return '';
+    const votes=data.votes[id]||{};
+    const total=Object.values(votes).reduce((sum,count)=>sum+Number(count||0),0);
+    const deadline=new Date(g.vote_closes_at);
+    const isOpen=Date.now()<deadline.getTime();
+    const voteRows=Object.entries(votes).sort((a,b)=>b[1]-a[1]).map(([pid,count])=>({pid,count,percent:total?Math.round(count/total*100):0}));
+    const leader=voteRows[0];
+    const tied=!!leader&&voteRows.filter(row=>row.count===leader.count).length>1;
+    let title='Give a teammate their flowers.';
+    if(leader){
+      const leaderName=player(leader.pid)?.name||'Former player';
+      title=isOpen?(tied?'Joint current leaders':leaderName+' is leading'):(tied?'Joint Players of the Match':leaderName+' is Player of the Match');
+    }else if(!isOpen)title='No votes were cast.';
+    const closeLabel=isOpen?'Voting closes '+deadline.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}):'Voting closed';
+    const results=voteRows.length
+      ? '<div class="pom-results">'+voteRows.map(row=>'<div class="pom-result-row"><div>'+memberLabel(player(row.pid)?.name||'Former player',row.pid)+'</div><strong>'+row.count+' vote'+(row.count===1?'':'s')+'</strong><b>'+row.percent+'%</b><div class="pom-bar"><span style="width:'+row.percent+'%"></span></div></div>').join('')+'</div>'
+      : '<p class="muted" style="font-size:12px;margin:12px 0">'+(isOpen?'No votes yet.':'Voting closed without any votes.')+'</p>';
+    let form='';
+    if(myPlaying&&isOpen){
+      const options=rows.filter(row=>row.player_id&&row.player_id!==data.user.player_id).map(row=>'<option value="'+esc(row.player_id)+'" '+(data.my_votes[id]===row.player_id?'selected':'')+'>'+esc(name(row))+'</option>').join('');
+      form='<label class="field" style="margin-top:16px">Your vote<select id="vote-player"><option value="">Choose a teammate</option>'+options+'</select></label>'+btn(data.my_votes[id]?'Update my vote':'Cast my vote','vote',id,'outline');
+    }else if(!myPlaying){
+      form='<p class="muted" style="font-size:11px;margin-top:15px">Voting is only available to players in this match squad.</p>';
+    }else if(isOpen&&data.my_votes[id]){
+      form='<p class="notice" style="margin-top:12px">Your vote has been recorded. Thank you for taking part.</p>';
+    }
+    return '<div class="panel panel-pad pom-panel"><div class="eyebrow">Player of the Match</div><h3 style="margin:12px 0">'+esc(title)+'</h3><p class="muted" style="font-size:12px">'+total+' vote'+(total===1?'':'s')+' cast · '+esc(closeLabel)+'</p>'+results+form+'</div>';
+  }
+
   function matchDetail(id){
     const back=route().page==='office'?'#office/matches':'#matches';
     const g=data.games.find(g=>g.id===id);if(!g)return heading('Match centre','Match not found','It may have been removed.','<a class="btn btn-outline" href="${back}">Back to matches</a>');
@@ -95,7 +125,7 @@
     const sheetRows=[...rows,...(data.lineup_players||[]).filter(r=>r.game_id===id&&!rows.some(p=>p.id===r.id))];
     const teams=m.teams?`<div class="team-grid ${m.teams.length===3?'three-teams':''}">${m.teams.map((ids,i)=>`<div><h3><i class="team-tag ${i===1?'gold':i===2?'blue':''}"></i>Team ${['A','B','C'][i]}</h3>${ids.map(rid=>{const r=sheetRows.find(r=>r.id===rid);return r?`<p class="lineup-player">${initials(name(r),false,r.player_id||r.id)}<span>${memberLabel(name(r),r.player_id||r.id)}</span>${m.captains?.[i]===rid?' <span class="pill neutral">Captain</span>':''}</p>`:'';}).join('')}</div>`).join('')}</div>${m.teams.length===3?'<p class="office-footnote">Three-team session. The club’s single final-score record applies to two-team matches.</p>':''}`:empty('No saved team assignments',ended?'The playing list is recorded above. A full team split was not saved for this game.':'Auto-select two or three teams, review them and publish the line-up.','shirt');
     const captainHistory=m.recorded_captains?.length&&!m.captains?.some(Boolean)?`<div class="recorded-captains"><h3>Recorded captains</h3>${m.recorded_captains.map(c=>`<p>${esc(c.team_name.replace(/Green/g,'A').replace(/Gold/g,'B').replace(/Blue/g,'C'))} · ${memberLabel(player(c.player_id)?.name||'Former player',c.player_id)}</p>`).join('')}</div>`:'';
-    const votes=data.votes[id]||{},voteTotal=Object.values(votes).reduce((a,b)=>a+Number(b||0),0),top=Object.entries(votes).sort((a,b)=>b[1]-a[1]),votingCloses=new Date(g.vote_closes_at),votingOpen=Date.now()<votingCloses.getTime(),voteRows=top.map(([pid,count])=>({pid,count,percent:voteTotal?Math.round(count/voteTotal*100):0})),leader=voteRows[0],leaderTied=!!leader&&voteRows.filter(v=>v.count===leader.count).length>1;
+    const voting=playerOfMatchVoting(id,g,m,rows,ended,myPlaying);
     const voting=ended&&m.score_a!==undefined&&m.teams?.length!==3?`<div class="panel panel-pad pom-panel"><div class="eyebrow">Player of the Match</div><h3 style="margin:12px 0">${leader?(votingOpen?(leaderTied?'Joint current leader':esc(player(leader.pid)?.name||'Former player')+' is leading'):(leaderTied?'Joint Players of the Match':esc(player(leader.pid)?.name||'Former player')+' is Player of the Match')):(votingOpen?'Give a teammate their flowers.':'No votes were cast.')}</h3><p class="muted" style="font-size:12px">${voteTotal} vote${voteTotal===1?'':'s'} cast · ${votingOpen?'Voting closes '+esc(votingCloses.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'})):'Voting closed'}</p>${voteRows.length?`<div class="pom-results">${voteRows.map(v=>`<div class="pom-result-row"><div>${memberLabel(player(v.pid)?.name||'Former player',v.pid)}</div><strong>${v.count} vote${v.count===1?'':'s'}</strong><b>${v.percent}%</b><div class="pom-bar"><span style="width:${v.percent}%"></span></div></div>`).join('')}</div>`:'<p class="muted" style="font-size:12px;margin:12px 0">${votingOpen?'No votes yet.':'Voting closed without any votes.'}</p>'}${myPlaying&&votingOpen?`<label class="field" style="margin-top:16px">Your vote<select id="vote-player"><option value="">Choose a teammate</option>${rows.filter(r=>r.player_id&&r.player_id!==data.user.player_id).map(r=>`<option value="${r.player_id}" ${data.my_votes[id]===r.player_id?'selected':''}>${esc(name(r))}</option>`).join('')}</select></label>${btn(data.my_votes[id]?'Update my vote':'Cast my vote','vote',id,'outline')}`:!myPlaying?'<p class="muted" style="font-size:11px;margin-top:15px">Voting is only available to players in this match squad.</p>':votingOpen&&data.my_votes[id]?'<p class="notice" style="margin-top:12px">Your vote has been recorded. Thank you for taking part.</p>':''}</div>`:'';
     return heading('Match centre',fullDate(g.game_date),`${time(g)} · ${g.location}`,`<a class="btn btn-outline" href="${back}">Back to matches</a>${can('games.manage')?btn('Edit fixture','fixture',id,'outline'):''}`)+
       (m.score_a!==undefined&&m.teams?.length!==3?`<div class="result-detail"><div class="eyebrow">Full time · FC Castellón</div><div class="result-score"><span>Team A</span><strong>${m.score_a} : ${m.score_b}</strong><span>Team B</span></div><p>${esc(g.location)}</p></div>`:hero(g,true))+
