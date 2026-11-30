@@ -191,8 +191,8 @@ function clubFinance(PDO $pdo, ?string $seasonId = null): array
 
 function clubPaymentRow(PDO $pdo, string $type, string $id): array
 {
-    if ($type === 'season') $sql = 'SELECT id,player_id,paid FROM finance_season_tickets WHERE id=? FOR UPDATE';
-    elseif ($type === 'game') $sql = 'SELECT gp.id,gp.player_id,gp.paid FROM game_players gp JOIN games g ON g.id=gp.game_id WHERE gp.id=? AND gp.playing=1 AND NOT EXISTS (SELECT 1 FROM finance_season_tickets t JOIN finance_seasons s ON s.id=t.season_id WHERE t.player_id=gp.player_id AND g.game_date BETWEEN s.starts_on AND s.ends_on) FOR UPDATE';
+    if ($type === 'season') $sql = 'SELECT id,player_id,paid,FALSE AS written_off FROM finance_season_tickets WHERE id=? FOR UPDATE';
+    elseif ($type === 'game') $sql = 'SELECT gp.id,gp.player_id,gp.paid,gp.payment_written_off AS written_off FROM game_players gp JOIN games g ON g.id=gp.game_id WHERE gp.id=? AND gp.playing=1 AND NOT EXISTS (SELECT 1 FROM finance_season_tickets t JOIN finance_seasons s ON s.id=t.season_id WHERE t.player_id=gp.player_id AND g.game_date BETWEEN s.starts_on AND s.ends_on) FOR UPDATE';
     else throw new InvalidArgumentException('Invalid payment type');
     $s = $pdo->prepare($sql); $s->execute([$id]);
     $row = $s->fetch();
