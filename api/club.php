@@ -211,11 +211,13 @@ try {
             $game = clubLockGame($pdo, $id);
             $data = clubRecord($pdo, 'match:' . $id);
             if (clubDateTime($game, true) > new DateTimeImmutable('now') || !isset($data['score_a'])) throw new InvalidArgumentException('Voting opens after the result is recorded');
-            if ($pid === $user['player_id']) throw new InvalidArgumentException('Choose a teammate');
+            $votingClosesAt = clubDateTime($game, true)->modify('+2 days');
+            if (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')) >= $votingClosesAt) throw new InvalidArgumentException('Voting closed two days after the match ended');
+            if (!$user['player_id'] || $pid === $user['player_id']) throw new InvalidArgumentException('Choose a teammate');
             $s = $pdo->prepare('SELECT player_id FROM game_players WHERE game_id=? AND playing=1 AND player_id IS NOT NULL');
             $s->execute([$id]); $eligible = $s->fetchAll(PDO::FETCH_COLUMN);
-            if (!in_array($pid, $eligible, true) || !in_array($user['player_id'], $eligible, true)) throw new DomainException('Only match participants can vote for a teammate who played');
-            clubPut($pdo, 'vote:' . $id . ':' . $user['id'], 'vote', ['game_id'=>$id,'player_id'=>$pid], $user);
+            if (!in_array($pid, $eligible, true) || !in_array($user['player_id'], $eligible, true)) throw new DomainException('Only players in the match squad can vote for another player who played');
+            clubPut($pdo, 'vote:' . $id . ':' . $user['id'], 'vote', ['game_id'=>$id,'player_id'=>$pid,'voter_player_id'=>$user['player_id']], $user);
             break;
         case 'player_birthday':
             if (!$user['player_id']) throw new DomainException('Ask the board to link your player profile');
