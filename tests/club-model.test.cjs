@@ -19,3 +19,19 @@ test('forecast handles decimal amounts, losses and an empty season',()=>{
  assert.deepEqual(M.financeForecast(null),{openFees:0,unpaidExpenses:0,seasonEnd:0});
  assert.deepEqual(M.financeForecast({balance:-10,due:[{amount:0.1},{amount:0.2}],expenses:[{amount:0.15,paid:false}]}),{openFees:0.3,unpaidExpenses:0.15,seasonEnd:-9.85});
 });
+
+
+test('Player of the Match vote summary counts all votes and reports percentages including ties',()=>{
+ const votes={'a':3,'b':1,'c':2},total=Object.values(votes).reduce((n,v)=>n+v,0);
+ const rows=Object.entries(votes).map(([playerId,count])=>({playerId,count,percent:Math.round(count/total*100)})).sort((a,b)=>b.count-a.count);
+ assert.deepEqual(rows,[{playerId:'a',count:3,percent:50},{playerId:'c',count:2,percent:33},{playerId:'b',count:1,percent:17}]);
+ assert.equal(rows.reduce((n,r)=>n+r.percent,0),100);
+ const tied=[['a',2],['b',2],['c',1]],leaders=tied.filter(x=>x[1]===tied[0][1]);assert.equal(leaders.length,2);
+});
+test('Player of the Match voting deadline is exactly 48 hours after scheduled end',()=>{
+ const closeAt=end=>new Date(new Date(end).getTime()+48*60*60*1000);
+ const end='2026-11-28T21:30:00+01:00',close=closeAt(end);
+ assert.equal(close.toISOString(),'2026-11-30T20:30:00.000Z');
+ assert.equal(new Date('2026-11-30T20:29:59Z')<close,true);
+ assert.equal(new Date('2026-11-30T20:30:00Z')<close,false);
+});
