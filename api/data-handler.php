@@ -70,7 +70,8 @@ try {
         if ($table === 'players' && array_key_exists('skill_level', $row) && $user['role'] !== 'super_admin') jsonResponse(['error' => 'Permission denied'], 403);
         if ($table === 'players' && array_key_exists('skill_level', $row) && $row['skill_level'] !== null && (!is_int($row['skill_level']) || $row['skill_level'] < 1 || $row['skill_level'] > 5)) throw new InvalidArgumentException('Skill level must be a whole number from 1 to 5, or unset');
         if ($table === 'game_players') {
-            if (!$canWrite && array_diff(array_keys($row), ['paid'])) jsonResponse(['error' => 'Permission denied'], 403);
+            if (!$canWrite && array_diff(array_keys($row), ['paid', 'payment_written_off'])) jsonResponse(['error' => 'Permission denied'], 403);
+            if (!$canPay && array_key_exists('payment_written_off', $row)) jsonResponse(['error' => 'Permission denied'], 403);
             if (!$canPay && array_key_exists('paid', $row)) {
                 if ($action === 'insert' && $row['paid'] === false) unset($row['paid']);
                 else jsonResponse(['error' => 'Permission denied'], 403);
