@@ -106,8 +106,9 @@ function session(){const jar=new Map();return {csrf:null,async request(path,body
  const own=accessBefore.members.find(m=>m.email===accessBefore.profile.email);
  await admin.request('/api/auth/access.php',{action:'admin_upsert_access',p_email:own.email,p_role:'player',p_active:false,p_player_id:own.player_id},400);
  await admin.request('/api/auth/access.php',{action:'admin_upsert_access',p_email:'collision@example.test',p_role:'player',p_active:true,p_player_id:own.player_id},400);
- const attendanceRows=await organiser.request('/api/data.php?table=game_players');assert.ok(attendanceRows.data.every(r=>!('paid' in r)));
+ const attendanceRows=await organiser.request('/api/data.php?table=game_players');assert.ok(attendanceRows.data.every(r=>!('paid' in r)&&!('payment_written_off' in r)));
  await organiser.request('/api/data.php?table=game_players&filters='+encodeURIComponent(JSON.stringify([{column:'paid',operator:'eq',value:false}])),undefined,403);
+ await organiser.request('/api/data.php?table=game_players&filters='+encodeURIComponent(JSON.stringify([{column:'payment_written_off',operator:'eq',value:true}])),undefined,403);
  console.log('PASS saved page permissions, read-only finance, owner protection, player-link collisions and financial-read privacy');
  const skillPlayer=(await admin.request('/api/club.php')).player_records.find(p=>p.id===realMember.user.player_id);
  const skillChange=(actor,value)=>actor.request('/api/data.php?table=players',{action:'update',data:{skill_level:value},filters:[{column:'id',operator:'eq',value:skillPlayer.id}]});
