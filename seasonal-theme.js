@@ -23,7 +23,13 @@
   function birthdayNames() {
     return [...document.querySelectorAll('.birthday-row')].filter(row =>
       row.querySelector('.birthday-name small')?.textContent.trim() === 'Today'
-    ).map(row => row.querySelector('.birthday-name')?.childNodes[0]?.textContent.trim()).filter(Boolean);
+    ).map(row => {
+      const label = row.querySelector('.birthday-name');
+      if (!label) return '';
+      const copy = label.cloneNode(true);
+      copy.querySelector('small')?.remove();
+      return copy.textContent.trim();
+    }).filter(Boolean);
   }
   function clearDecorations() {
     document.getElementById('theme-decorations')?.remove();
