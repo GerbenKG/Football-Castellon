@@ -101,4 +101,7 @@
     watchBirthdays();
   };
   window.FootballTheme = {apply, scheduledTheme};
+  // Paint the calendar-driven theme immediately. The authenticated snapshot
+  // applies the saved manual/disabled preference as soon as it arrives.
+  apply({mode:'automatic', decorations:true});
 })();
