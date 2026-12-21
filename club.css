@@ -118,3 +118,8 @@
 @keyframes birthday-confetti-fall{from{background-position:0 -120px,25px -85px,60px -110px,20px -50px}to{background-position:0 120px,25px 155px,60px 130px,20px 190px}}
 @media(max-width:800px){.theme-decoration-0{left:88px}.theme-decoration-2{left:88px}.theme-decoration-1,.theme-decoration-3,.theme-decoration-4{right:12px}.birthday-celebration{padding-top:78px}.birthday-message{max-width:calc(100vw - 32px);white-space:normal}}
 @media(prefers-reduced-motion:reduce){.theme-decoration,.theme-snow,.birthday-confetti,.birthday-message{animation:none!important}}
+
+/* Keep the Christmas hat anchored to each avatar across layouts. */
+:root[data-theme="christmas"] .account .initials,
+:root[data-theme="christmas"] .player-card .initials,
+:root[data-theme="christmas"] .roster-person .initials{position:relative}
