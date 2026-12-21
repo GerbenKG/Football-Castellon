@@ -13,7 +13,14 @@ try {
     if (!in_array($method, ['GET','POST'], true)) jsonResponse(['error' => 'Method not allowed'], 405);
     if ($method === 'POST') requireCsrfToken();
     ensureClubSchema($pdo);
-    if ($method === 'GET') jsonResponse(clubSnapshot($pdo, $user, isset($_GET['finance_season']) ? clubId($_GET['finance_season']) : null));
+    if ($method === 'GET') {
+        // This snapshot includes live club-wide settings such as the seasonal theme.
+        // Prevent browser, proxy and CDN caches from replaying an older configuration.
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+        jsonResponse(clubSnapshot($pdo, $user, isset($_GET['finance_season']) ? clubId($_GET['finance_season']) : null));
+    }
     $body = json_decode(file_get_contents('php://input') ?: '', true);
     if (!is_array($body)) throw new InvalidArgumentException('Invalid request');
     $action = $body['action'] ?? '';
