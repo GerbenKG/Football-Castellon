@@ -1,0 +1,369 @@
+/*
+ * FC Castellón — modern interaction and layout layer
+ * Progressive enhancement over the existing visual system.
+ * Keeps the established club palette and components; adds consistent,
+ * accessible interaction states without turning every section into a card.
+ */
+
+:root {
+  color-scheme: light;
+  --motion-fast: 140ms;
+  --motion-base: 200ms;
+  --motion-slow: 280ms;
+  --ease-standard: cubic-bezier(.2, .75, .25, 1);
+  --ease-emphasis: cubic-bezier(.2, .8, .2, 1);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--lime, #d7e8ac) 78%, white);
+  --shadow-interactive: 0 5px 16px rgb(18 62 52 / 10%);
+  --shadow-raised: 0 12px 30px rgb(18 62 52 / 12%);
+  --surface-hover: color-mix(in srgb, var(--paper, #f6f5ef) 72%, white);
+  --border-hover: color-mix(in srgb, var(--green, #123e34) 28%, var(--line, #e2e5dc));
+  --content-gutter: clamp(18px, 3vw, 44px);
+  --control-radius: 9px;
+}
+
+/* Smoother navigation without forcing motion on users who disable it. */
+@media (prefers-reduced-motion: no-preference) {
+  html:focus-within { scroll-behavior: smooth; }
+}
+
+:where(button, a, input, select, textarea, summary, [role="button"], [role="switch"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, a, input, select, textarea, summary, [role="button"], [role="switch"]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--lime, #d7e8ac) 78%, var(--green, #123e34));
+  outline-offset: 3px;
+  border-radius: max(4px, var(--control-radius));
+}
+
+:where(button, a, .office-task, .office-destination, .office-match-row, .leader, .feed-post, .player-card, .play-game-tile, .office-tool, .metric, .personal-card, .panel, .fixture, .prediction-fixture) {
+  transition:
+    color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-standard),
+    opacity var(--motion-base) var(--ease-standard);
+}
+
+/* Buttons: tactile hover and press feedback, while keeping actions visually calm. */
+:where(.btn, button, .pwa-install-actions button) {
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard),
+    opacity var(--motion-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(.btn, button:not(:disabled), .pwa-install-actions button):hover {
+    filter: brightness(1.025);
+  }
+
+  :where(.btn, button:not(:disabled), .pwa-install-actions button):active {
+    transform: translateY(1px) scale(.985);
+    filter: brightness(.98);
+  }
+
+  :where(.btn-primary, .pwa-install-primary):hover {
+    box-shadow: var(--shadow-interactive);
+  }
+
+  :where(.nav-links a, .office-workspace-nav a, .text-link):hover {
+    color: var(--green-2, #1d5547);
+  }
+
+  :where(.office-task, .office-match-row, .leader, .feed-post, .fixture, .birthday-row):hover {
+    background-color: var(--surface-hover);
+  }
+
+  :where(.office-destination, .office-tool, .player-card, .play-game-tile, .prediction-fixture):hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-interactive);
+    transform: translateY(-2px);
+  }
+
+  .player-card:hover,
+  .play-game-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-raised);
+  }
+}
+
+:where(button, input, select, textarea):disabled,
+:where([aria-disabled="true"]) {
+  cursor: not-allowed;
+  opacity: .58;
+  filter: saturate(.75);
+}
+
+/* Form controls share one coherent focus, hover and validation language. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--green, #123e34) 35%, var(--line, #e2e5dc));
+  }
+}
+
+:where(input, select, textarea, button) {
+  accent-color: var(--green, #123e34);
+}
+
+:where(input, select, textarea):focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green, #123e34) 13%, transparent);
+}
+
+/* More resilient typography and fluid page spacing. */
+:where(h1, h2, h3) { text-wrap: balance; }
+:where(p, .field small, .office-footnote) { text-wrap: pretty; }
+.content { padding-inline: var(--content-gutter); }
+
+:where(img, video, svg) { max-width: 100%; }
+:where(dialog, .pwa-install-banner) { overscroll-behavior: contain; }
+
+/* Use modern intrinsic sizing where supported; existing layouts remain fallback. */
+@supports (width: min(100%, 1px)) {
+  .content { width: min(100%, 1468px); }
+  .office-overview-layout,
+  .intro-grid,
+  .club-grid,
+  .match-layout,
+  .prediction-layout {
+    min-width: 0;
+  }
+}
+
+/* Do not animate decorative or interactive elements when motion is reduced. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* High-contrast preference: preserve clear boundaries and focus indication. */
+@media (prefers-contrast: more) {
+  :where(button, a, input, select, textarea):focus-visible {
+    outline-width: 4px;
+    outline-offset: 3px;
+  }
+  :where(.panel, .office-destination, .office-tool, .player-card, .metric) {
+    border-color: color-mix(in srgb, var(--ink, #162d28) 30%, white);
+  }
+}
+
+
+/* Directional arrow micro-interaction: arrows briefly travel out, then return. */
+@keyframes arrow-flight {
+  0% { transform: translateX(0); opacity: 1; }
+  38% { transform: translateX(13px); opacity: 0; }
+  39% { transform: translateX(-10px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+svg.arrow-flight {
+  animation: arrow-flight 420ms var(--ease-emphasis, cubic-bezier(.2,.8,.2,1)) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  svg.arrow-flight { animation: none !important; }
+}
+
+
+/* Shared sliding selector for the primary club navigation. */
+.nav-links {
+  position: relative;
+  isolation: isolate;
+}
+.nav-links::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: var(--nav-indicator-width, 0px);
+  height: var(--nav-indicator-height, 0px);
+  border-radius: 10px;
+  background: #edf2e5;
+  opacity: 1;
+  transform: translate(var(--nav-indicator-left, 0px), var(--nav-indicator-top, 0px));
+  pointer-events: none;
+}
+.nav-links.nav-indicator-ready::before {
+  opacity: 1;
+  transition:
+    transform 460ms cubic-bezier(.22, 1, .36, 1),
+    width 320ms cubic-bezier(.22, 1, .36, 1),
+    height 320ms cubic-bezier(.22, 1, .36, 1),
+    opacity 120ms ease;
+}
+.nav-links a {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+.nav-links a.active {
+  color: var(--green, #123e34);
+  background: transparent !important;
+}
+.nav-links a.active::before {
+  display: none !important;
+}
+@media (max-width: 540px) {
+  .nav-links::before { border-radius: 9px; }
+  .nav-links.nav-indicator-ready::before {
+    transition:
+      transform 420ms cubic-bezier(.22, 1, .36, 1),
+      width 300ms cubic-bezier(.22, 1, .36, 1),
+      height 300ms cubic-bezier(.22, 1, .36, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-links.nav-indicator-ready::before { transition: none !important; }
+}
+
+
+/* FC Castellón button system — confident hover, tactile press, clear completion. */
+:where(.btn, .pwa-install-actions button) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform: translateZ(0);
+  transition:
+    color 220ms cubic-bezier(.2,.75,.25,1),
+    background-color 220ms cubic-bezier(.2,.75,.25,1),
+    border-color 220ms cubic-bezier(.2,.75,.25,1),
+    box-shadow 260ms cubic-bezier(.2,.75,.25,1),
+    transform 220ms cubic-bezier(.2,.75,.25,1),
+    filter 220ms ease;
+  will-change: transform;
+}
+:where(.btn, .pwa-install-actions button)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -2px auto -2px -65%;
+  width: 48%;
+  pointer-events: none;
+  opacity: 0;
+  transform: skewX(-18deg);
+  background: linear-gradient(105deg, transparent 0%, rgb(255 255 255 / 8%) 35%, rgb(255 255 255 / 32%) 50%, rgb(255 255 255 / 8%) 65%, transparent 100%);
+}
+:where(.btn-primary, .pwa-install-primary)::before {
+  background: linear-gradient(105deg, transparent 0%, rgb(255 255 255 / 10%) 35%, rgb(255 255 255 / 36%) 50%, rgb(255 255 255 / 10%) 65%, transparent 100%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(.btn, .pwa-install-actions button):not(:disabled):not(.is-loading):not(.is-success):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 18px rgb(18 62 52 / 14%);
+    filter: brightness(1.035);
+  }
+  :where(.btn-primary, .pwa-install-primary):not(:disabled):hover::before {
+    opacity: 1;
+    animation: button-light-sweep 760ms cubic-bezier(.2,.75,.25,1) both;
+  }
+  :where(.btn-outline, .btn-ghost):not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--green, #123e34) 35%, var(--line, #e2e5dc));
+    background-color: color-mix(in srgb, white 78%, var(--lime, #d7e8ac));
+  }
+  :where(.btn-danger):not(:disabled):hover {
+    background-color: #f3dfd8;
+    border-color: #d7a69a;
+    box-shadow: 0 5px 14px rgb(142 54 42 / 12%);
+  }
+  :where(.btn, .pwa-install-actions button):not(:disabled):hover svg {
+    transition: transform 280ms cubic-bezier(.2,.75,.25,1);
+  }
+  :where(.btn, .pwa-install-actions button):not(:disabled):hover svg path[d^="M4 12h16"] {
+    animation: arrow-flight 520ms cubic-bezier(.2,.8,.2,1) both;
+  }
+}
+:where(.btn, .pwa-install-actions button):not(:disabled):active {
+  transform: translateY(0) scale(.965);
+  box-shadow: 0 2px 5px rgb(18 62 52 / 12%);
+  filter: brightness(.97);
+  transition-duration: 90ms;
+}
+:where(.btn, .pwa-install-actions button):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--lime, #d7e8ac) 78%, var(--green, #123e34));
+  outline-offset: 3px;
+}
+:where(.btn, .pwa-install-actions button):disabled {
+  transform: none !important;
+  box-shadow: none !important;
+  filter: saturate(.65);
+  cursor: not-allowed;
+}
+.btn.is-loading {
+  pointer-events: none;
+  cursor: progress;
+  transform: none !important;
+}
+.btn.is-loading::before { display: none; }
+.btn.is-loading::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 17px;
+  height: 17px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: button-spin 680ms linear infinite;
+}
+.btn-primary.is-loading::after, .btn-lime.is-loading::after { border-color: white; border-right-color: transparent; }
+.btn-outline.is-loading::after, .btn-ghost.is-loading::after { border-color: var(--green); border-right-color: transparent; }
+.btn.is-success {
+  box-shadow: 0 0 0 3px rgb(142 174 103 / 18%), 0 5px 15px rgb(18 62 52 / 10%);
+}
+.btn.is-success::after {
+  content: "✓";
+  position: static;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0 0 0 5px;
+  border: 0;
+  border-radius: 50%;
+  background: #d7e8ac;
+  color: #123e34;
+  font-size: 11px;
+  line-height: 1;
+  animation: success-pop 280ms cubic-bezier(.2,.8,.2,1) both;
+}
+.btn-primary.is-success { background: #174e38; }
+@keyframes button-light-sweep {
+  0% { left: -65%; opacity: 0; }
+  12% { opacity: 1; }
+  100% { left: 125%; opacity: 0; }
+}
+@keyframes button-spin { to { transform: rotate(360deg); } }
+@keyframes success-pop {
+  0% { opacity: 0; transform: scale(.55) rotate(-25deg); }
+  75% { opacity: 1; transform: scale(1.15) rotate(5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.btn, .pwa-install-actions button),
+  :where(.btn, .pwa-install-actions button)::before {
+    transition: none !important;
+    animation: none !important;
+  }
+  :where(.btn, .pwa-install-actions button):hover,
+  :where(.btn, .pwa-install-actions button):active { transform: none !important; }
+}
