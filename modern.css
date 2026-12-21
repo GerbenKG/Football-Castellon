@@ -163,3 +163,18 @@
     border-color: color-mix(in srgb, var(--ink, #162d28) 30%, white);
   }
 }
+
+
+/* Directional arrow micro-interaction: arrows briefly travel out, then return. */
+@keyframes arrow-flight {
+  0% { transform: translateX(0); opacity: 1; }
+  38% { transform: translateX(13px); opacity: 0; }
+  39% { transform: translateX(-10px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+svg.arrow-flight {
+  animation: arrow-flight 420ms var(--ease-emphasis, cubic-bezier(.2,.8,.2,1)) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  svg.arrow-flight { animation: none !important; }
+}
