@@ -232,3 +232,138 @@ svg.arrow-flight {
 @media (prefers-reduced-motion: reduce) {
   .nav-links.nav-indicator-ready::before { transition: none !important; }
 }
+
+
+/* FC Castellón button system — confident hover, tactile press, clear completion. */
+:where(.btn, .pwa-install-actions button) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform: translateZ(0);
+  transition:
+    color 220ms cubic-bezier(.2,.75,.25,1),
+    background-color 220ms cubic-bezier(.2,.75,.25,1),
+    border-color 220ms cubic-bezier(.2,.75,.25,1),
+    box-shadow 260ms cubic-bezier(.2,.75,.25,1),
+    transform 220ms cubic-bezier(.2,.75,.25,1),
+    filter 220ms ease;
+  will-change: transform;
+}
+:where(.btn, .pwa-install-actions button)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -2px auto -2px -65%;
+  width: 48%;
+  pointer-events: none;
+  opacity: 0;
+  transform: skewX(-18deg);
+  background: linear-gradient(105deg, transparent 0%, rgb(255 255 255 / 8%) 35%, rgb(255 255 255 / 32%) 50%, rgb(255 255 255 / 8%) 65%, transparent 100%);
+}
+:where(.btn-primary, .pwa-install-primary)::before {
+  background: linear-gradient(105deg, transparent 0%, rgb(255 255 255 / 10%) 35%, rgb(255 255 255 / 36%) 50%, rgb(255 255 255 / 10%) 65%, transparent 100%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(.btn, .pwa-install-actions button):not(:disabled):not(.is-loading):not(.is-success):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 18px rgb(18 62 52 / 14%);
+    filter: brightness(1.035);
+  }
+  :where(.btn-primary, .pwa-install-primary):not(:disabled):hover::before {
+    opacity: 1;
+    animation: button-light-sweep 760ms cubic-bezier(.2,.75,.25,1) both;
+  }
+  :where(.btn-outline, .btn-ghost):not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--green, #123e34) 35%, var(--line, #e2e5dc));
+    background-color: color-mix(in srgb, white 78%, var(--lime, #d7e8ac));
+  }
+  :where(.btn-danger):not(:disabled):hover {
+    background-color: #f3dfd8;
+    border-color: #d7a69a;
+    box-shadow: 0 5px 14px rgb(142 54 42 / 12%);
+  }
+  :where(.btn, .pwa-install-actions button):not(:disabled):hover svg {
+    transition: transform 280ms cubic-bezier(.2,.75,.25,1);
+  }
+  :where(.btn, .pwa-install-actions button):not(:disabled):hover svg path[d^="M4 12h16"] {
+    animation: arrow-flight 520ms cubic-bezier(.2,.8,.2,1) both;
+  }
+}
+:where(.btn, .pwa-install-actions button):not(:disabled):active {
+  transform: translateY(0) scale(.965);
+  box-shadow: 0 2px 5px rgb(18 62 52 / 12%);
+  filter: brightness(.97);
+  transition-duration: 90ms;
+}
+:where(.btn, .pwa-install-actions button):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--lime, #d7e8ac) 78%, var(--green, #123e34));
+  outline-offset: 3px;
+}
+:where(.btn, .pwa-install-actions button):disabled {
+  transform: none !important;
+  box-shadow: none !important;
+  filter: saturate(.65);
+  cursor: not-allowed;
+}
+.btn.is-loading {
+  pointer-events: none;
+  cursor: progress;
+  transform: none !important;
+}
+.btn.is-loading::before { display: none; }
+.btn.is-loading::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 17px;
+  height: 17px;
+  margin: -9px 0 0 -9px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: button-spin 680ms linear infinite;
+}
+.btn-primary.is-loading::after, .btn-lime.is-loading::after { border-color: white; border-right-color: transparent; }
+.btn-outline.is-loading::after, .btn-ghost.is-loading::after { border-color: var(--green); border-right-color: transparent; }
+.btn.is-success {
+  box-shadow: 0 0 0 3px rgb(142 174 103 / 18%), 0 5px 15px rgb(18 62 52 / 10%);
+}
+.btn.is-success::after {
+  content: "✓";
+  position: static;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0 0 0 5px;
+  border: 0;
+  border-radius: 50%;
+  background: #d7e8ac;
+  color: #123e34;
+  font-size: 11px;
+  line-height: 1;
+  animation: success-pop 280ms cubic-bezier(.2,.8,.2,1) both;
+}
+.btn-primary.is-success { background: #174e38; }
+@keyframes button-light-sweep {
+  0% { left: -65%; opacity: 0; }
+  12% { opacity: 1; }
+  100% { left: 125%; opacity: 0; }
+}
+@keyframes button-spin { to { transform: rotate(360deg); } }
+@keyframes success-pop {
+  0% { opacity: 0; transform: scale(.55) rotate(-25deg); }
+  75% { opacity: 1; transform: scale(1.15) rotate(5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.btn, .pwa-install-actions button),
+  :where(.btn, .pwa-install-actions button)::before {
+    transition: none !important;
+    animation: none !important;
+  }
+  :where(.btn, .pwa-install-actions button):hover,
+  :where(.btn, .pwa-install-actions button):active { transform: none !important; }
+}
