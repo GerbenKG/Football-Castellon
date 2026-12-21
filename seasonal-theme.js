@@ -86,7 +86,7 @@
       const config = window.__footballThemeConfig || {};
       renderDecorations(current, config.decorations !== false);
     });
-    observer.observe(document.body, {childList:true,subtree:true,characterData:true});
+    observer.observe(document.getElementById('club-app') || document.body, {childList:true,subtree:true,characterData:true});
   }
   const originalApply = apply;
   apply = function(settings, serverDate) {
