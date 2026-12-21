@@ -20,6 +20,19 @@ try {
     $pdo->beginTransaction();
     $result = ['ok' => true];
     switch ($action) {
+        case 'theme_settings':
+            if (($user['role'] ?? '') !== 'super_admin') throw new DomainException('Only the Club owner can change the club theme');
+            $mode = $body['mode'] ?? 'automatic';
+            $manualTheme = $body['manual_theme'] ?? 'default';
+            $decorations = $body['decorations'] ?? false;
+            if (!in_array($mode, ['automatic','manual','disabled'], true)) throw new InvalidArgumentException('Choose a valid theme activation mode');
+            if (!in_array($manualTheme, ['default','christmas','summer','halloween','matchday'], true)) throw new InvalidArgumentException('Choose a valid theme');
+            if (!is_bool($decorations)) throw new InvalidArgumentException('Choose whether seasonal decorations are enabled');
+            $settings = ['mode'=>$mode,'manual_theme'=>$manualTheme,'decorations'=>$decorations];
+            clubPut($pdo, 'site:theme', 'site_theme', $settings, $user);
+            clubAudit($pdo, $user, 'Appearance settings updated', $settings);
+            $result['theme'] = $settings;
+            break;
         case 'game_vote':
             if (!$user['player_id']) throw new DomainException('Your account must be linked to a player profile before you can vote');
             $source = clubText($body['club_name'] ?? null, 160);
