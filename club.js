@@ -24,7 +24,7 @@
   const link=(text,href,style='outline')=>`<a class="btn btn-${style}" href="${esc(href)}">${text}</a>`;
   const heading=(tag,title,subtitle,action='')=>`<div class="page-heading"><div><div class="eyebrow">${esc(tag)}</div><h1 tabindex="-1">${esc(title)}</h1><p>${esc(subtitle)}</p></div><div class="actions">${action}</div></div>`;
   const empty=(title,body,ico='news')=>`<div class="empty">${icon(ico,26)}<strong>${esc(title)}</strong>${esc(body)}</div>`;
-  const metric=(label,value,detail,ico)=>`<div class="metric">${icon(ico)}<span class="metric-label">${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(detail)}</small></div>`;
+  const metric=(label,value,detail,ico)=>`<div class="metric">${icon(ico)}<span class="metric-label">${esc(label)}</span><strong ${Number.isFinite(Number(value))&&String(value).trim()!==''?`data-count-target="${esc(value)}"`:''}>${esc(value)}</strong><small>${esc(detail)}</small></div>`;
   const section=(title,body,action='',sub='')=>`<section><div class="section-title"><div><h2>${esc(title)}</h2>${sub?`<p>${esc(sub)}</p>`:''}</div>${action}</div>${body}</section>`;
   const route=()=>{const r=location.hash.slice(1).split('/');return {page:['clubhouse','matches','squad','playgame','myclub','office','match'].includes(r[0])?r[0]:(data&&!can('clubhouse.view')?'myclub':'clubhouse'),id:r[1]||''};};
   const environment=()=>location.hostname==='dev.castellon.futbol'?'DEV · LIVE DATA':location.hostname==='localhost'||location.hostname==='127.0.0.1'?'LOCAL · SAMPLE DATA':'';
@@ -49,10 +49,10 @@
     if(M.started(g))return pill(M.ended(g)?'Full time':'In progress');
     if(!data.user.player_id)return pill('Ask the board to link your player','neutral');
     const status=M.signupState(data,g.id);
-    const choice=(label,join)=>`<button class="btn btn-${style}" data-action="signup" data-id="${esc(g.id)}" data-join="${join?'true':'false'}">${label}</button>`;
-    if(status==='playing')return `<div class="signup-actions"><span class="pill success">✓ You’re signed up to play</span>${choice("I’m out",false)}</div>`;
-    if(status==='waiting')return `<div class="signup-actions"><span class="pill amber">You’re on the waiting list</span>${choice("I’m out",false)}</div>`;
-    if(status==='out')return `<div class="signup-actions"><span class="pill neutral">You’ve opted out</span>${choice("I’m playing",true)}</div>`;
+    const choice=(label,join)=>`<button class="btn btn-${style} attendance-choice" data-action="signup" data-id="${esc(g.id)}" data-join="${join?'true':'false'}">${label}</button>`;
+    if(status==='playing')return `<div class="signup-actions"><span class="pill success attendance-state">✓ You’re signed up to play</span>${choice("I’m out",false)}</div>`;
+    if(status==='waiting')return `<div class="signup-actions"><span class="pill amber attendance-state">You’re on the waiting list</span>${choice("I’m out",false)}</div>`;
+    if(status==='out')return `<div class="signup-actions"><span class="pill neutral attendance-state">You’ve opted out</span>${choice("I’m playing",true)}</div>`;
     return `<div class="signup-actions">${choice("I’m playing",true)}${choice("I’m out",false)}</div>`;
   }
   function bibsStatus(g){
@@ -79,7 +79,7 @@
     const allAnnouncements=data.announcements||[],announcementPages=Math.ceil(allAnnouncements.length/3);announcementPage=Math.max(0,Math.min(announcementPage,Math.max(0,announcementPages-1)));
     const posts=allAnnouncements.slice(announcementPage*3,announcementPage*3+3).map(p=>`<article class="feed-post"><div class="post-meta">${pill('From the board')}<span>${esc(date(p.created_at.slice(0,10)))}</span></div><h3>${esc(p.title)}</h3><p>${esc(p.body)}</p><div class="post-author">${initials(p.author)} ${esc(p.author)}${can('clubhouse.manage')?`<button class="text-link" data-action="remove-post" data-id="${esc(p.id)}" style="margin-left:auto">Remove</button>`:''}</div></article>`).join('');
     const announcementPager=announcementPages>1?`<div class="feed-pagination"><span>Page ${announcementPage+1} of ${announcementPages}</span><div><button class="btn btn-outline btn-small" data-action="announcement-page" data-id="${announcementPage-1}" ${announcementPage===0?'disabled':''}>Previous</button><button class="btn btn-outline btn-small" data-action="announcement-page" data-id="${announcementPage+1}" ${announcementPage>=announcementPages-1?'disabled':''}>Next</button></div></div>`:'';
-    const leaderHtml=recorded.length?leaders.map((p,i)=>`<button class="leader" data-action="player" data-id="${p.id}"><span class="rank">${String(i+1).padStart(2,'0')}</span>${initials(p.name,false,p.id)}<span class="leader-name">${memberLabel(p.name,p.id)}<small>${p.stats.streak>1?p.stats.streak+' consecutive matches':p.stats.rate+'% of recorded matches'}</small></span><strong>${p.stats.appearances}<span class="unit">apps</span></strong></button>`).join(''):empty('The season starts with you','Recorded appearances will build the leaderboard.','trophy');
+    const leaderHtml=recorded.length?leaders.map((p,i)=>`<button class="leader" data-motion-key="leader:${p.id}" data-action="player" data-id="${p.id}"><span class="rank">${String(i+1).padStart(2,'0')}</span>${initials(p.name,false,p.id)}<span class="leader-name">${memberLabel(p.name,p.id)}<small>${p.stats.streak>1?p.stats.streak+' consecutive matches':p.stats.rate+'% of recorded matches'}</small></span><strong><span data-count-target="${p.stats.appearances}">${p.stats.appearances}</span><span class="unit">apps</span></strong></button>`).join(''):empty('The season starts with you','Recorded appearances will build the leaderboard.','trophy');
     return heading(s?.name||'Welcome to the club','The clubhouse',`Good to see you, ${me().split(' ')[0]}. Here’s what’s happening at your club.`,can('games.manage')?btn(icon('plus',15)+' New match','fixture','','outline'):'')+
       `<div class="intro-grid">${hero(g)}<aside class="personal-card"><div><div class="eyebrow">Your season</div><h3>${ticket?'Season ticket holder':'Part of the squad'}</h3>${pill(ticket?(ticket.paid?'Ticket confirmed':'Ticket awaiting payment'):data.user.player_id?'Pay per game':'Club account',ticket&&!ticket.paid?'amber':'')}<p style="margin-top:12px">${st?st.appearances+' recorded appearances this season.':'Your club details, all in one place.'}</p></div><hr><div><div class="eyebrow">Your outstanding balance</div><div class="amount">${payments?money(payments.summary.outstanding):'—'}</div><p>${paymentError?'Payments temporarily unavailable':M.openPayments(payments).length?M.openPayments(payments).length+' open payment items':'You’re all up to date.'}</p></div><a class="text-link" href="#myclub">Go to My Club ${icon('arrow',14)}</a></aside></div>`+
       `<div class="stats-grid">${metric('The squad',active.length,'Active club players','squad')}${metric('Matches played',recorded.length,s?.name||'Recorded matches','calendar')}${metric('Average turnout',recorded.length?(total/recorded.length).toFixed(1):'—','Players per recorded match','chart')}${metric('Your appearances',st?.appearances??'—',st?st.rate+'% of recorded matches':'Link a player to your account','shirt')}</div>`+
@@ -110,7 +110,7 @@
     }else if(!isOpen)title='No votes were cast.';
     const closeLabel=isOpen?'Voting closes '+deadline.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}):'Voting closed';
     const results=voteRows.length
-      ? '<div class="pom-results">'+voteRows.map(row=>'<div class="pom-result-row"><div>'+memberLabel(player(row.pid)?.name||'Former player',row.pid)+'</div><strong>'+row.count+' vote'+(row.count===1?'':'s')+'</strong><b>'+row.percent+'%</b><div class="pom-bar"><span style="width:'+row.percent+'%"></span></div></div>').join('')+'</div>'
+      ? '<div class="pom-results">'+voteRows.map(row=>'<div class="pom-result-row" data-motion-key="pom:'+row.pid+'"><div>'+memberLabel(player(row.pid)?.name||'Former player',row.pid)+'</div><strong>'+row.count+' vote'+(row.count===1?'':'s')+'</strong><b>'+row.percent+'%</b><div class="pom-bar"><span data-vote-percent="'+row.percent+'" style="width:'+row.percent+'%"></span></div></div>').join('')+'</div>'
       : '<p class="muted" style="font-size:12px;margin:12px 0">'+(isOpen?'No votes yet.':'Voting closed without any votes.')+'</p>';
     let form='';
     if(myPlaying&&isOpen){
@@ -235,7 +235,9 @@
     window.ClubOffice.setContext(data,{esc,icon,money,date,fullDate,initials,heading,section,metric,pill,btn,memberLabel,showDialog,toast,refresh,render,matchDetail});
     const r=route(),permission={clubhouse:'clubhouse.view',matches:'games.view',match:'games.view',squad:'squad.view'}[r.page];
     const denied=permission&&!can(permission);
+    window.FCMotion?.capture();
     shell(denied?heading('Your club','This page isn’t in your profile','A Club owner can update your page access. Your own membership and payments remain available.','<a class="btn btn-primary" href="#myclub">Go to My Club</a>'):r.page==='matches'?matches():r.page==='match'?matchDetail(r.id):r.page==='squad'?squad():r.page==='playgame'?(r.id==='love-or-hate'?playLoveHate():r.id==='league-predictions'?leaguePredictions():playGame()):r.page==='myclub'?myclub():r.page==='office'?office():clubhouse());
+    window.FCMotion?.play();window.FCMotion?.pageEnter();
     document.title=`${r.page==='match'?'Match centre':r.page==='myclub'?'My Club':r.page==='office'?'Club Office':r.page==='squad'?'The squad':r.page==='playgame'?'Play a Game':r.page==='matches'?'Matches':'Clubhouse'} · FC Castellón`;
   }
   function toast(message){const t=document.getElementById('toast');t.textContent=message;t.classList.add('visible');clearTimeout(window.clubToastTimer);window.clubToastTimer=setTimeout(()=>t.classList.remove('visible'),4500);}
