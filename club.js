@@ -338,7 +338,11 @@
   document.addEventListener('click',async e=>{
     const f=e.target.closest('[data-filter]');if(f){filter=f.dataset.filter;render();return;}
     const b=e.target.closest('[data-action]');if(!b||b.disabled)return;
-    b.disabled=true;try{await handleAction(b.dataset.action,b.dataset.id,b);}catch(e){if(e.status===401)login('Your session ended. Please sign in again.');else toast(e.message||'Something went wrong. Please try again.');}finally{if(b.isConnected)b.disabled=false;}
+    const action=b.dataset.action,showSuccess=new Set(['calendar','refresh']);
+    b.disabled=true;b.classList.add('is-loading');
+    try{await handleAction(action,b.dataset.id,b);if(showSuccess.has(action))window.FCMotion?.success(b);}
+    catch(e){if(e.status===401)login('Your session ended. Please sign in again.');else toast(e.message||'Something went wrong. Please try again.');}
+    finally{if(b.isConnected){b.disabled=false;b.classList.remove('is-loading');}}
   });
   // Handle deletion before the browser/mobile keyboard mutates the value.
   // This lets Backspace/Delete skip the separator instead of repeatedly
