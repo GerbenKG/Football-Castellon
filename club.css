@@ -201,10 +201,9 @@
   content: "";
   position: absolute;
   width: 15px; height: 15px;
-  border: 2px solid currentColor;
+  border: 2px solid var(--green, #123e34);
   border-right-color: transparent;
   border-radius: 50%;
-  color: currentColor;
   animation: button-spin 650ms linear infinite;
 }
 .btn.is-success { position: relative; }
@@ -254,3 +253,5 @@
 
 /* Small number count-up should not shift adjacent labels. */
 [data-count-target] { font-variant-numeric: tabular-nums; }
+
+.btn-primary.is-loading::after,.btn-lime.is-loading::after{border-color:#fff;border-right-color:transparent}
