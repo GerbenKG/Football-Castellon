@@ -1,0 +1,165 @@
+/*
+ * FC Castellón — modern interaction and layout layer
+ * Progressive enhancement over the existing visual system.
+ * Keeps the established club palette and components; adds consistent,
+ * accessible interaction states without turning every section into a card.
+ */
+
+:root {
+  color-scheme: light;
+  --motion-fast: 140ms;
+  --motion-base: 200ms;
+  --motion-slow: 280ms;
+  --ease-standard: cubic-bezier(.2, .75, .25, 1);
+  --ease-emphasis: cubic-bezier(.2, .8, .2, 1);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--lime, #d7e8ac) 78%, white);
+  --shadow-interactive: 0 5px 16px rgb(18 62 52 / 10%);
+  --shadow-raised: 0 12px 30px rgb(18 62 52 / 12%);
+  --surface-hover: color-mix(in srgb, var(--paper, #f6f5ef) 72%, white);
+  --border-hover: color-mix(in srgb, var(--green, #123e34) 28%, var(--line, #e2e5dc));
+  --content-gutter: clamp(18px, 3vw, 44px);
+  --control-radius: 9px;
+}
+
+/* Smoother navigation without forcing motion on users who disable it. */
+@media (prefers-reduced-motion: no-preference) {
+  html:focus-within { scroll-behavior: smooth; }
+}
+
+:where(button, a, input, select, textarea, summary, [role="button"], [role="switch"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, a, input, select, textarea, summary, [role="button"], [role="switch"]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--lime, #d7e8ac) 78%, var(--green, #123e34));
+  outline-offset: 3px;
+  border-radius: max(4px, var(--control-radius));
+}
+
+:where(button, a, .office-task, .office-destination, .office-match-row, .leader, .feed-post, .player-card, .play-game-tile, .office-tool, .metric, .personal-card, .panel, .fixture, .prediction-fixture) {
+  transition:
+    color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-standard),
+    opacity var(--motion-base) var(--ease-standard);
+}
+
+/* Buttons: tactile hover and press feedback, while keeping actions visually calm. */
+:where(.btn, button, .pwa-install-actions button) {
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard),
+    opacity var(--motion-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(.btn, button:not(:disabled), .pwa-install-actions button):hover {
+    filter: brightness(1.025);
+  }
+
+  :where(.btn, button:not(:disabled), .pwa-install-actions button):active {
+    transform: translateY(1px) scale(.985);
+    filter: brightness(.98);
+  }
+
+  :where(.btn-primary, .pwa-install-primary):hover {
+    box-shadow: var(--shadow-interactive);
+  }
+
+  :where(.nav-links a, .office-workspace-nav a, .text-link):hover {
+    color: var(--green-2, #1d5547);
+  }
+
+  :where(.office-task, .office-match-row, .leader, .feed-post, .fixture, .birthday-row):hover {
+    background-color: var(--surface-hover);
+  }
+
+  :where(.office-destination, .office-tool, .player-card, .play-game-tile, .prediction-fixture):hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-interactive);
+    transform: translateY(-2px);
+  }
+
+  .player-card:hover,
+  .play-game-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-raised);
+  }
+}
+
+:where(button, input, select, textarea):disabled,
+:where([aria-disabled="true"]) {
+  cursor: not-allowed;
+  opacity: .58;
+  filter: saturate(.75);
+}
+
+/* Form controls share one coherent focus, hover and validation language. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--green, #123e34) 35%, var(--line, #e2e5dc));
+  }
+}
+
+:where(input, select, textarea, button) {
+  accent-color: var(--green, #123e34);
+}
+
+:where(input, select, textarea):focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green, #123e34) 13%, transparent);
+}
+
+/* More resilient typography and fluid page spacing. */
+:where(h1, h2, h3) { text-wrap: balance; }
+:where(p, .field small, .office-footnote) { text-wrap: pretty; }
+.content { padding-inline: var(--content-gutter); }
+
+:where(img, video, svg) { max-width: 100%; }
+:where(dialog, .pwa-install-banner) { overscroll-behavior: contain; }
+
+/* Use modern intrinsic sizing where supported; existing layouts remain fallback. */
+@supports (width: min(100%, 1px)) {
+  .content { width: min(100%, 1468px); }
+  .office-overview-layout,
+  .intro-grid,
+  .club-grid,
+  .match-layout,
+  .prediction-layout {
+    min-width: 0;
+  }
+}
+
+/* Do not animate decorative or interactive elements when motion is reduced. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* High-contrast preference: preserve clear boundaries and focus indication. */
+@media (prefers-contrast: more) {
+  :where(button, a, input, select, textarea):focus-visible {
+    outline-width: 4px;
+    outline-offset: 3px;
+  }
+  :where(.panel, .office-destination, .office-tool, .player-card, .metric) {
+    border-color: color-mix(in srgb, var(--ink, #162d28) 30%, white);
+  }
+}
