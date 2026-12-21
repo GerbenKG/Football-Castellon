@@ -282,6 +282,7 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
         'votes' => (object) $votes, 'my_votes' => (object) $myVotes, 'player_cards' => (object) $cards, 'waiting' => $waiting, 'declined' => $declined, 'payment_reports' => $reports, 'lineup_players'=>$lineupPlayers,
         'bibs_assignments'=>$pdo->query('SELECT id,game_id,player_id FROM game_players WHERE took_bibs=1 AND player_id IS NOT NULL')->fetchAll(),
         'game_votes'=>(object)$gameVotes, 'game_vote_log'=>$gameVoteLog,
+        'theme' => clubRecord($pdo, 'site:theme') ?? ['mode'=>'automatic','manual_theme'=>'default','decorations'=>true],
         'finance' => $permissions['payments.view'] ? clubFinance($pdo,$financeSeason) : null,
         'player_records' => $permissions['players.view'] ? $pdo->query('SELECT id,name,phone,email,archived_at,skill_level FROM players ORDER BY name')->fetchAll() : [],
         'member_accounts' => $memberAccounts,
