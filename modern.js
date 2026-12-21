@@ -39,7 +39,7 @@
   };
 
   motion.success = button => {
-    if (!button?.isConnected || reduceMotion()) return;
+    if (!button?.isConnected) return;
     button.classList.remove('is-success');
     void button.offsetWidth;
     button.classList.add('is-success');
