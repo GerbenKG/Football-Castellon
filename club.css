@@ -88,7 +88,9 @@
 @keyframes theme-snow-fall{from{background-position:0 -160px}to{background-position:0 160px}}
 .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .theme-decoration-option{display:flex;align-items:flex-start;gap:12px;margin:22px 0;padding:16px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
-.theme-decoration-option input{width:18px;height:18px;margin-top:3px;accent-color:var(--green)}
+/* Keep the native toggle visible and independently understandable in all browsers. */
+.theme-decoration-option input[type="checkbox"]{appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;visibility:visible!important;opacity:1!important;position:static!important;flex:0 0 18px;width:18px!important;height:18px!important;min-width:18px;margin:3px 0 0!important;padding:0;accent-color:var(--green);cursor:pointer}
+.theme-decoration-option span{flex:1;min-width:0}
 .theme-decoration-option span{display:grid;gap:4px}.theme-decoration-option small,.field small{color:var(--muted);line-height:1.5}
 .theme-schedule{border-top:1px solid var(--line);padding-top:18px;margin-top:8px}.theme-schedule h3{margin-bottom:10px}
 .theme-schedule>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
