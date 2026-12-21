@@ -178,3 +178,57 @@ svg.arrow-flight {
 @media (prefers-reduced-motion: reduce) {
   svg.arrow-flight { animation: none !important; }
 }
+
+
+/* Shared sliding selector for the primary club navigation. */
+.nav-links {
+  position: relative;
+  isolation: isolate;
+}
+.nav-links::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: var(--nav-indicator-width, 0px);
+  height: var(--nav-indicator-height, 0px);
+  border-radius: 10px;
+  background: #edf2e5;
+  opacity: 0;
+  transform: translate(var(--nav-indicator-left, 0px), var(--nav-indicator-top, 0px));
+  pointer-events: none;
+}
+.nav-links.nav-indicator-ready::before {
+  opacity: 1;
+  transition:
+    transform 460ms cubic-bezier(.22, 1, .36, 1),
+    width 320ms cubic-bezier(.22, 1, .36, 1),
+    height 320ms cubic-bezier(.22, 1, .36, 1),
+    opacity 120ms ease;
+}
+.nav-links a {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+.nav-links a.active {
+  color: var(--green, #123e34);
+  background: transparent !important;
+}
+.nav-links a.active::before {
+  display: none !important;
+}
+@media (max-width: 540px) {
+  .nav-links::before { border-radius: 9px; }
+  .nav-links.nav-indicator-ready::before {
+    transition:
+      transform 420ms cubic-bezier(.22, 1, .36, 1),
+      width 300ms cubic-bezier(.22, 1, .36, 1),
+      height 300ms cubic-bezier(.22, 1, .36, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-links.nav-indicator-ready::before { transition: none !important; }
+}
