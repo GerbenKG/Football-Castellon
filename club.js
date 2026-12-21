@@ -316,7 +316,7 @@
     try{
       const [snapshot,history]=await Promise.allSettled([api.get('/api/club.php'+window.ClubOffice.query()),api.get('/api/auth/member-payment-history.php')]);
       if(snapshot.status==='rejected')throw snapshot.reason;
-      data=snapshot.value;window.ClubActivity.sync(data);window.ClubAvatar.setPlayers(data.players,data.user);window.ClubFavorites.setContext(data);
+      data=snapshot.value;window.FootballTheme?.apply(data.theme,data.server_date);window.ClubActivity.sync(data);window.ClubAvatar.setPlayers(data.players,data.user);window.ClubFavorites.setContext(data);
       if(history.status==='fulfilled'){payments=history.value;paymentError='';}else{payments=null;paymentError=history.reason.message;}
       if(!background)render();else{const fresh=document.getElementById('freshness');if(fresh)fresh.textContent='Updated '+new Date(data.updated_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
     }finally{refreshing=false;}

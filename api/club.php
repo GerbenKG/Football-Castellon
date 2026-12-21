@@ -13,13 +13,33 @@ try {
     if (!in_array($method, ['GET','POST'], true)) jsonResponse(['error' => 'Method not allowed'], 405);
     if ($method === 'POST') requireCsrfToken();
     ensureClubSchema($pdo);
-    if ($method === 'GET') jsonResponse(clubSnapshot($pdo, $user, isset($_GET['finance_season']) ? clubId($_GET['finance_season']) : null));
+    if ($method === 'GET') {
+        // This snapshot includes live club-wide settings such as the seasonal theme.
+        // Prevent browser, proxy and CDN caches from replaying an older configuration.
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+        jsonResponse(clubSnapshot($pdo, $user, isset($_GET['finance_season']) ? clubId($_GET['finance_season']) : null));
+    }
     $body = json_decode(file_get_contents('php://input') ?: '', true);
     if (!is_array($body)) throw new InvalidArgumentException('Invalid request');
     $action = $body['action'] ?? '';
     $pdo->beginTransaction();
     $result = ['ok' => true];
     switch ($action) {
+        case 'theme_settings':
+            if (($user['role'] ?? '') !== 'super_admin') throw new DomainException('Only the Club owner can change the club theme');
+            $mode = $body['mode'] ?? 'automatic';
+            $manualTheme = $body['manual_theme'] ?? 'default';
+            $decorations = $body['decorations'] ?? false;
+            if (!in_array($mode, ['automatic','manual','disabled'], true)) throw new InvalidArgumentException('Choose a valid theme activation mode');
+            if (!in_array($manualTheme, ['default','christmas','summer','halloween','matchday'], true)) throw new InvalidArgumentException('Choose a valid theme');
+            if (!is_bool($decorations)) throw new InvalidArgumentException('Choose whether seasonal decorations are enabled');
+            $settings = ['mode'=>$mode,'manual_theme'=>$manualTheme,'decorations'=>$decorations];
+            clubPut($pdo, 'site:theme', 'site_theme', $settings, $user);
+            clubAudit($pdo, $user, 'Appearance settings updated', $settings);
+            $result['theme'] = $settings;
+            break;
         case 'game_vote':
             if (!$user['player_id']) throw new DomainException('Your account must be linked to a player profile before you can vote');
             $source = clubText($body['club_name'] ?? null, 160);

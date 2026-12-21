@@ -41,6 +41,9 @@
     const response = await fetch(path, {
       credentials: "same-origin",
       ...options,
+      // Club snapshots contain live settings (including the active theme).
+      // Never let the browser reuse an old authenticated GET response.
+      ...(method === "GET" ? { cache: "no-store" } : {}),
       headers,
     });
 
