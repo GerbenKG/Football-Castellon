@@ -248,7 +248,7 @@
     dialog.innerHTML=`<div class="dialog-head"><div><h2 id="dialog-title">${esc(title)}</h2>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div><button class="icon-button" type="button" data-close-dialog aria-label="Close dialog">${icon('close')}</button></div>${onSubmit?'<form id="club-form">':''}${body}${onSubmit?`<p class="form-error" role="alert" id="form-error"></p><div class="form-actions"><button class="btn btn-outline" type="button" data-close-dialog>Cancel</button><button class="btn btn-primary" type="submit">${esc(submitLabel)}</button></div></form>`:''}`;
     dialog.showModal();
     dialog.querySelectorAll('[data-close-dialog]').forEach(b=>b.onclick=closeDialog);
-    if(onSubmit)dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const b=e.submitter;busy=true;b.disabled=true;b.classList.add('is-loading');try{await onSubmit(new FormData(e.target));closeDialog();await refresh();toast('Saved to the club.');}catch(e){document.getElementById('form-error').textContent=e.message;}finally{busy=false;if(b.isConnected){b.disabled=false;b.classList.remove('is-loading');}}};
+    if(onSubmit)dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const b=e.submitter;busy=true;b.disabled=true;let loadingShown=false;const loadingTimer=setTimeout(()=>{if(b.isConnected){loadingShown=true;b.classList.add('is-loading');}},180);try{await onSubmit(new FormData(e.target));closeDialog();await refresh();toast('Saved to the club.');if(b.isConnected)window.FCMotion?.success(b);}catch(e){document.getElementById('form-error').textContent=e.message;}finally{clearTimeout(loadingTimer);busy=false;if(b.isConnected){b.disabled=false;b.classList.remove('is-loading');}}};
   }
   const field=(label,name,value='',type='text',extra='')=>`<label class="field">${esc(label)}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
   const textarea=(label,name,value='',max=2000)=>`<label class="field">${esc(label)}<textarea name="${name}" maxlength="${max}">${esc(value)}</textarea></label>`;
@@ -338,11 +338,10 @@
   document.addEventListener('click',async e=>{
     const f=e.target.closest('[data-filter]');if(f){filter=f.dataset.filter;render();return;}
     const b=e.target.closest('[data-action]');if(!b||b.disabled)return;
-    const action=b.dataset.action,showSuccess=new Set(['calendar','refresh']);
-    b.disabled=true;b.classList.add('is-loading');
-    try{await handleAction(action,b.dataset.id,b);if(showSuccess.has(action))window.FCMotion?.success(b);}
+    const action=b.dataset.action;b.disabled=true;let loadingShown=false;const loadingTimer=setTimeout(()=>{if(b.isConnected){loadingShown=true;b.classList.add('is-loading');}},180);
+    try{await handleAction(action,b.dataset.id,b);if(b.isConnected)window.FCMotion?.success(b);}
     catch(e){if(e.status===401)login('Your session ended. Please sign in again.');else toast(e.message||'Something went wrong. Please try again.');}
-    finally{if(b.isConnected){b.disabled=false;b.classList.remove('is-loading');}}
+    finally{clearTimeout(loadingTimer);if(b.isConnected){b.disabled=false;b.classList.remove('is-loading');}}
   });
   // Handle deletion before the browser/mobile keyboard mutates the value.
   // This lets Backspace/Delete skip the separator instead of repeatedly
