@@ -138,3 +138,119 @@
 .theme-decoration-toggle[aria-checked="true"] .theme-toggle-track>span{transform:translateX(18px)}
 .theme-decoration-toggle:focus-visible{outline:3px solid #a4bd64!important;outline-offset:3px;border-radius:5px!important}
 @media(max-width:600px){.theme-decoration-option{align-items:flex-start;flex-direction:column}.theme-decoration-toggle{align-self:flex-start}}
+
+
+/* Modern interaction package: motion is purposeful, brief and accessible. */
+#club-app #content.page-enter {
+  animation: clubhouse-enter 360ms cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes clubhouse-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Shared sliding active marker for filter and prediction tabs. */
+.filters, .prediction-tabs, [role="tablist"] {
+  position: relative;
+  isolation: isolate;
+}
+.filters::before, .prediction-tabs::before, [role="tablist"].has-tab-indicator::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  left: 0;
+  top: 0;
+  width: var(--tab-w, 0px);
+  height: var(--tab-h, 0px);
+  transform: translate(var(--tab-x, 0px), var(--tab-y, 0px));
+  border-radius: 7px;
+  background: #fff;
+  opacity: 0;
+}
+.filters.has-tab-indicator::before {
+  opacity: 1;
+  transition: transform 420ms cubic-bezier(.22,1,.36,1), width 300ms cubic-bezier(.22,1,.36,1), height 300ms cubic-bezier(.22,1,.36,1);
+  box-shadow: 0 1px 3px #153e3010;
+}
+.filters button { position: relative; z-index: 1; background: transparent !important; }
+.filters button.active { color: var(--green); }
+.prediction-tabs::before, [role="tablist"].has-tab-indicator::before {
+  top: auto;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--green);
+}
+.prediction-tabs.has-tab-indicator::before, [role="tablist"].has-tab-indicator::before {
+  opacity: 1;
+  transition: transform 400ms cubic-bezier(.22,1,.36,1), width 300ms cubic-bezier(.22,1,.36,1);
+}
+.prediction-tabs button { position: relative; z-index: 1; border-bottom-color: transparent !important; }
+.prediction-tabs button.active { color: var(--green); }
+[role="tablist"] > * { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) {
+  #club-app #content.page-enter { animation: none !important; }
+  .filters.has-tab-indicator::before, .prediction-tabs.has-tab-indicator::before,
+  [role="tablist"].has-tab-indicator::before { transition: none !important; }
+}
+
+/* Clear loading and success feedback on actions. */
+.btn.is-loading { position: relative; pointer-events: none; color: transparent !important; }
+.btn.is-loading::after {
+  content: "";
+  position: absolute;
+  width: 15px; height: 15px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  color: currentColor;
+  animation: button-spin 650ms linear infinite;
+}
+.btn.is-success { position: relative; }
+.btn.is-success::after {
+  content: "✓";
+  display: inline-grid;
+  place-items: center;
+  margin-left: 7px;
+  width: 17px; height: 17px;
+  border-radius: 50%;
+  background: #d7e8ac;
+  color: #123e34;
+  font-size: 11px;
+  animation: success-pop 260ms cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes button-spin { to { transform: rotate(360deg); } }
+@keyframes success-pop { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
+
+/* Attendance feedback: confirmation appears with a calm, short arrival. */
+.signup-actions .attendance-state {
+  animation: attendance-arrive 320ms cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes attendance-arrive {
+  from { opacity: 0; transform: translateY(5px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.attendance-choice:active { transform: scale(.97); }
+
+/* Player of the Match results animate from zero to their recorded percentages. */
+.pom-bar span {
+  display: block;
+  transform-origin: left center;
+  animation: vote-bar-arrive 720ms cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes vote-bar-arrive {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.pom-result-row { transition: background-color 180ms ease, transform 360ms cubic-bezier(.22,1,.36,1); }
+
+/* FLIP transforms used when players change teams or leaderboard positions. */
+.lineup-member[data-motion-key], .leader[data-motion-key] {
+  will-change: transform;
+}
+.lineup-member { transition: background-color 160ms ease, transform 380ms cubic-bezier(.22,1,.36,1); }
+.leader { transform-origin: center; }
+
+/* Small number count-up should not shift adjacent labels. */
+[data-count-target] { font-variant-numeric: tabular-nums; }
