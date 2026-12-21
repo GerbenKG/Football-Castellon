@@ -54,7 +54,7 @@ foreach ($seasonStmt->fetchAll() as $row) {
 }
 
 $gameStmt = $pdo->prepare(
-    'SELECT gp.id, gp.paid, g.game_date, fs.pay_per_game_amount
+    'SELECT gp.id, gp.paid, gp.payment_written_off, g.game_date, fs.pay_per_game_amount
      FROM game_players gp
      INNER JOIN games g ON g.id = gp.game_id
      LEFT JOIN finance_seasons fs
@@ -78,6 +78,7 @@ foreach ($gameStmt->fetchAll() as $row) {
         'paid_on' => null,
         'amount' => $amount,
         'paid' => (bool) $row['paid'],
+        'written_off' => (bool) ($row['payment_written_off'] ?? false),
     ];
 }
 
@@ -87,10 +88,11 @@ usort($items, static function (array $a, array $b): int {
 
 $total = count($items);
 $paid = count(array_filter($items, static fn (array $item): bool => $item['paid']));
-$open = $total - $paid;
+$writtenOff = count(array_filter($items, static fn (array $item): bool => !empty($item['written_off'])));
+$open = $total - $paid - $writtenOff;
 $outstanding = array_reduce(
     $items,
-    static fn (float $sum, array $item): float => $sum + ($item['paid'] ? 0.0 : (float) $item['amount']),
+    static fn (float $sum, array $item): float => $sum + ($item['paid'] || !empty($item['written_off']) ? 0.0 : (float) $item['amount']),
     0.0
 );
 
@@ -99,6 +101,7 @@ jsonResponse([
         'total' => $total,
         'paid' => $paid,
         'open' => $open,
+        'written_off' => $writtenOff,
         'outstanding' => round($outstanding, 2),
     ],
     'items' => $items,

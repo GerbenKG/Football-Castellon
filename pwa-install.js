@@ -16,6 +16,7 @@
   let installButton;
   let confirmButton;
   let laterButton;
+  let updateNotice;
 
   const read = key => {
     try { return window.localStorage.getItem(key); } catch (_) { return null; }
@@ -117,8 +118,6 @@
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
       if (choice && choice.outcome === "accepted") {
-        // appinstalled will normally confirm this; keep the explicit confirmation
-        // available until the browser reports installation.
         installButton.textContent = "Installing…";
         installButton.disabled = true;
       } else {
@@ -126,6 +125,63 @@
       }
     } catch (_) {
       showInstructions();
+    }
+  }
+
+  function showUpdateNotice() {
+    if (updateNotice) return;
+    updateNotice = document.createElement("section");
+    updateNotice.className = "pwa-update-notice";
+    updateNotice.setAttribute("role", "status");
+    updateNotice.setAttribute("aria-live", "polite");
+    updateNotice.innerHTML = `
+      <div>
+        <strong>FC Castellón has been updated</strong>
+        <p>Refresh to load the latest version.</p>
+      </div>
+      <button type="button" data-pwa-refresh>Refresh</button>
+      <button type="button" class="pwa-update-dismiss" data-pwa-dismiss aria-label="Dismiss update notice">Later</button>
+    `;
+    document.body.appendChild(updateNotice);
+    updateNotice.querySelector("[data-pwa-refresh]").addEventListener("click", () => {
+      window.location.reload();
+    });
+    updateNotice.querySelector("[data-pwa-dismiss]").addEventListener("click", () => {
+      updateNotice.remove();
+      updateNotice = null;
+    });
+  }
+
+  async function registerServiceWorker() {
+    if (!("serviceWorker" in navigator) || location.protocol !== "https:") return;
+
+    // Capture this before registering: the first-ever installation should not
+    // cause an unnecessary reload, while a replacement worker should prompt.
+    const alreadyControlled = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (alreadyControlled) showUpdateNotice();
+    });
+
+    try {
+      const registration = await navigator.serviceWorker.register("/sw.js", {
+        scope: "/",
+        updateViaCache: "none"
+      });
+
+      // Ask the browser to check the worker script whenever the app is opened.
+      await registration.update().catch(() => {});
+
+      // Re-check when a player returns to the app, and periodically while open.
+      const checkForUpdate = () => {
+        if (document.visibilityState === "visible") {
+          registration.update().catch(() => {});
+        }
+      };
+      document.addEventListener("visibilitychange", checkForUpdate);
+      window.addEventListener("focus", checkForUpdate);
+      window.setInterval(checkForUpdate, 60 *  60 * 1000);
+    } catch (_) {
+      // The app remains usable if service-worker registration/update is unavailable.
     }
   }
 
@@ -142,9 +198,7 @@
     window.addEventListener("appinstalled", markInstalled);
     window.matchMedia(MOBILE_QUERY).addEventListener?.("change", render);
 
-    if ("serviceWorker" in navigator && location.protocol === "https:") {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
-    }
+    registerServiceWorker();
   }
 
   if (document.readyState === "loading") {

@@ -4,8 +4,8 @@ declare(strict_types=1);
 $scenario = $argv[1] ?? 'finance-paid';
 $writes = [];
 $permissions = match ($scenario) {
-    'finance-paid', 'finance-squad-edit' => ['payments.manage'],
-    'attendance-paid', 'empty-delete' => ['attendance.manage'],
+    'finance-paid', 'finance-squad-edit', 'finance-write-off' => ['payments.manage'],
+    'attendance-paid', 'empty-delete', 'attendance-write-off' => ['attendance.manage'],
     default => [],
 };
 class RecordingStatement extends PDOStatement {
@@ -27,7 +27,7 @@ function ensureClubSchema(PDO $pdo): void {}
 function clubAudit(PDO $pdo, array $user, string $action, array $data): void {
     global $writes;
     if (count($writes) !== 1) throw new RuntimeException('Audit must follow the successful financial write');
-    if ($data['table'] !== 'game_players' || $data['changes']['paid'] !== true) throw new RuntimeException('Audit must describe the financial change');
+    if ($data['table'] !== 'game_players' || (($data['changes']['paid'] ?? null) !== true && ($data['changes']['payment_written_off'] ?? null) !== true)) throw new RuntimeException('Audit must describe the financial change');
 }
 function db(): PDO { return new RecordingPDO(); }
 function requireUser(): array { return ['id' => 'user', 'role' => 'fixture']; }
@@ -47,11 +47,12 @@ $start = strpos($query, 'function hasPermission');
 $end = strpos($query, 'function sqlValues');
 $query = substr($query, 0, $start) . substr($query, $end);
 eval($query);
-const DATA_TABLES = ['game_players' => ['read' => 'attendance.view', 'write' => 'attendance.manage', 'columns' => ['id','game_id','player_id','paid','playing'], 'order' => ['id']]];
+const DATA_TABLES = ['game_players' => ['read' => 'attendance.view', 'write' => 'attendance.manage', 'columns' => ['id','game_id','player_id','paid','payment_written_off','playing'], 'order' => ['id']]];
 $_GET = ['table' => 'game_players'];
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $body = ['action' => 'update', 'data' => ['paid' => true], 'filters' => [['column' => 'id', 'operator' => 'eq', 'value' => 'row']]];
 if ($scenario === 'finance-squad-edit') $body['data'] = ['playing' => false];
+if (in_array($scenario, ['finance-write-off','attendance-write-off'], true)) $body['data'] = ['payment_written_off' => true];
 if ($scenario === 'empty-delete') $body = ['action' => 'delete', 'filters' => []];
 $handler = file_get_contents(__DIR__ . '/../api/data-handler.php');
 $handler = preg_replace('/^<\?php\s*declare\(strict_types=1\);/', '', $handler);

@@ -150,6 +150,7 @@
     const items = Array.isArray(history.items) ? history.items : [];
     const total = Number(summary.total || 0);
     const paid = Number(summary.paid || 0);
+    const writtenOff = Number(summary.written_off || 0);
     const open = Number(summary.open || 0);
     const outstanding = Number(summary.outstanding || 0);
     updatePaymentBadge(open);
@@ -157,6 +158,7 @@
     const summaryClass = open > 0 ? "has-open" : "all-paid";
     const summaryText = open > 0
       ? `${open} payment${open === 1 ? "" : "s"} still open`
+      : writtenOff > 0 ? "No outstanding payments"
       : total > 0 ? "All payments are paid" : "No payments recorded yet";
 
     const rows = items.length
@@ -170,7 +172,7 @@
               </div>
             </div>
             <div class="payment-history-amount">${money(item.amount)}</div>
-            <span class="payment-status ${item.paid ? "paid" : "open"}">${item.paid ? "Paid" : "Open"}</span>
+            <span class="payment-status ${item.paid ? "paid" : item.written_off ? "written-off" : "open"}">${item.paid ? "Paid" : item.written_off ? "Written off · No follow-up" : "Open"}</span>
           </div>`).join("")
       : '<div class="payment-history-empty"><strong>No payment history yet</strong><span>Payments will appear here once a season ticket or game payment is recorded.</span></div>';
 
@@ -204,6 +206,7 @@
             <div><span>Total</span><strong>${total}</strong></div>
             <div><span>Paid</span><strong>${paid}</strong></div>
             <div><span>Open</span><strong>${open}</strong></div>
+            <div><span>Written off</span><strong>${writtenOff}</strong></div>
             <div><span>Outstanding</span><strong>${money(outstanding)}</strong></div>
           </div>
           <div class="payment-history-list">${rows}</div>

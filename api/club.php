@@ -211,10 +211,12 @@ try {
             $game = clubLockGame($pdo, $id);
             $data = clubRecord($pdo, 'match:' . $id);
             if (clubDateTime($game, true) > new DateTimeImmutable('now') || !isset($data['score_a'])) throw new InvalidArgumentException('Voting opens after the result is recorded');
-            if ($pid === $user['player_id']) throw new InvalidArgumentException('Choose a teammate');
+            $votingClosesAt = clubDateTime($game, true)->modify('+48 hours');
+            if (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')) >= $votingClosesAt) throw new InvalidArgumentException('Voting closed two days after the match ended');
+            if (!$user['player_id'] || $pid === $user['player_id']) throw new InvalidArgumentException('Choose a teammate');
             $s = $pdo->prepare('SELECT player_id FROM game_players WHERE game_id=? AND playing=1 AND player_id IS NOT NULL');
             $s->execute([$id]); $eligible = $s->fetchAll(PDO::FETCH_COLUMN);
-            if (!in_array($pid, $eligible, true) || !in_array($user['player_id'], $eligible, true)) throw new DomainException('Only match participants can vote for a teammate who played');
+            if (!in_array($pid, $eligible, true) || !in_array($user['player_id'], $eligible, true)) throw new DomainException('Only players in the match squad can vote for another player who played');
             clubPut($pdo, 'vote:' . $id . ':' . $user['id'], 'vote', ['game_id'=>$id,'player_id'=>$pid], $user);
             break;
         case 'player_birthday':
@@ -243,6 +245,7 @@ try {
             $row = clubPaymentRow($pdo, $type, $id);
             if (!$user['player_id'] || $row['player_id'] !== $user['player_id']) throw new DomainException('You can only report your own payments');
             if ($row['paid']) throw new InvalidArgumentException('This payment has already been confirmed');
+            if (!empty($row['written_off'])) throw new InvalidArgumentException('This payment has been written off; contact the treasurer if this is incorrect');
             clubPut($pdo, 'payment:' . $type . ':' . $id, 'payment_report', ['id'=>$id,'type'=>$type,'player_id'=>$user['player_id'],'status'=>'pending','reported_at'=>gmdate('c')], $user);
             clubAudit($pdo, $user, 'Transfer reported', ['id'=>$id,'type'=>$type]);
             break;
@@ -250,10 +253,22 @@ try {
             clubRequire($user, 'payments.manage');
             $id = clubId($body['id'] ?? null); $type = $body['type'] ?? '';
             clubPaymentRow($pdo, $type, $id);
-            if ($type === 'game') $pdo->prepare('UPDATE game_players SET paid=1 WHERE id=?')->execute([$id]);
+            if ($type === 'game') $pdo->prepare('UPDATE game_players SET paid=1,payment_written_off=0 WHERE id=?')->execute([$id]);
             else $pdo->prepare('UPDATE finance_season_tickets SET paid=1,paid_on=CURDATE() WHERE id=?')->execute([$id]);
             clubDelete($pdo, 'payment:' . $type . ':' . $id);
             clubAudit($pdo, $user, 'Payment confirmed', ['id'=>$id,'type'=>$type]);
+            break;
+        case 'write_off_payment':
+            clubRequire($user, 'payments.manage');
+            $id = clubId($body['id'] ?? null); $type = $body['type'] ?? '';
+            if ($type !== 'game') throw new InvalidArgumentException('Only match fees can be written off here');
+            $row = clubPaymentRow($pdo, $type, $id);
+            if ($row['paid']) throw new InvalidArgumentException('A confirmed payment cannot be written off');
+            $matchEnd = new DateTimeImmutable($row['game_date'] . ' ' . $row['end_time'], new DateTimeZone('Europe/Madrid'));
+            if ($matchEnd > new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'))) throw new InvalidArgumentException('A match fee can only be written off after the match has ended');
+            $pdo->prepare('UPDATE game_players SET payment_written_off=1 WHERE id=?')->execute([$id]);
+            clubDelete($pdo, 'payment:' . $type . ':' . $id);
+            clubAudit($pdo, $user, 'Match fee written off', ['id'=>$id,'type'=>$type,'amount_not_received'=>true,'follow_up'=>'stopped']);
             break;
         case 'expense':
             clubRequire($user, 'payments.manage');
