@@ -1,7 +1,7 @@
 /* FC Castellón PWA service worker.
    Network-only by design: never persist private club/API data or stale app assets.
    Changing this file also gives installed clients a new worker version. */
-const FC_SW_VERSION = "2026-11-30-auto-updates-1";
+const FC_SW_VERSION = "2026-12-21-seasonal-theme-fix-1";
 
 self.addEventListener("install", event => {
   // Activate the new worker as soon as it has installed successfully.
