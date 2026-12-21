@@ -125,3 +125,17 @@
 :root[data-theme="christmas"] .account .initials,
 :root[data-theme="christmas"] .player-card .initials,
 :root[data-theme="christmas"] .roster-person .initials{position:relative}
+
+
+/* Explicit, high-contrast seasonal decoration switch. */
+.theme-decoration-option{align-items:center;justify-content:space-between;gap:20px}
+.theme-decoration-copy{display:grid;gap:5px;min-width:0}
+.theme-decoration-copy>strong{font-size:13px}
+.theme-decoration-copy>small{font-size:11px;color:var(--muted);line-height:1.5}
+.theme-decoration-toggle{appearance:none!important;-webkit-appearance:none!important;display:inline-flex!important;visibility:visible!important;opacity:1!important;position:static!important;flex:0 0 auto;align-items:center;gap:10px;min-height:42px;padding:7px 12px!important;border:1px solid #9aa995!important;border-radius:9px!important;background:#fff!important;color:var(--ink)!important;font:inherit!important;font-size:12px!important;font-weight:700!important;cursor:pointer!important}
+.theme-decoration-toggle .theme-toggle-track{display:inline-flex!important;align-items:center;width:42px;height:24px;padding:3px;border-radius:20px;background:#aab3a8;transition:background .15s ease}
+.theme-decoration-toggle .theme-toggle-track>span{display:block;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s ease}
+.theme-decoration-toggle[aria-checked="true"] .theme-toggle-track{background:#176344}
+.theme-decoration-toggle[aria-checked="true"] .theme-toggle-track>span{transform:translateX(18px)}
+.theme-decoration-toggle:focus-visible{outline:3px solid #a4bd64!important;outline-offset:3px}
+@media(max-width:600px){.theme-decoration-option{align-items:flex-start;flex-direction:column}.theme-decoration-toggle{align-self:flex-start}}
