@@ -13,7 +13,7 @@
  const navLink=(title,section,ico,description)=>`<a class="office-destination" href="${href(section)}"><span class="office-destination-icon">${h.icon(ico,23)}</span><span><strong>${title}</strong><small>${description}</small></span>${h.icon('chevron',16)}</a>`;
  function nav(section){
   const active=section==='match'?'matches':section==='members'?'people':section;
-  const entries=[['overview','Overview','home'],...(can('games.view')?[['matches','Matches','calendar']]:[]),...(can('payments.view')?[['finance','Finances','wallet']]:[]),...(can('players.view')||can('access.manage')?[['people','People','squad']]:[])];
+  const entries=[['overview','Overview','home'],...(can('games.view')?[['matches','Matches','calendar']]:[]),...(can('payments.view')?[['finance','Finances','wallet']]:[]),...(can('players.view')||can('access.manage')?[['people','People','squad']]:[]),...(d.user.role==='super_admin'?[['appearance','Appearance','shirt']]:[])];
   return `<nav class="office-workspace-nav" aria-label="Club Office sections">${entries.map(([id,label,ico])=>`<a href="${href(id)}" ${id===active?'class="active" aria-current="page"':''}>${h.icon(ico,17)}<span>${label}</span></a>`).join('')}</nav>`;
  }
  function overview(){
@@ -66,14 +66,26 @@
   return h.heading('Club Office · People','People','Player records and club accounts, clearly separated.',can('players.manage')?action('+ Add player','new-player'):'')+tabs+
    `<div class="office-list-toolbar"><input type="search" class="search" id="office-people-search" placeholder="Find a player…" aria-label="Find a player" value="${esc(peopleSearch)}"><label>Show<select data-office-filter="people"><option value="active" ${peopleFilter==='active'?'selected':''}>Active players</option><option value="archived" ${peopleFilter==='archived'?'selected':''}>Archived players</option></select></label></div><div class="panel" id="office-player-list">${playerRows()}</div><p class="office-footnote">Player records hold football and contact details. Member accounts hold Google sign-in and access profiles. Archiving a player keeps their history.</p>`;
  }
+ function appearance(){
+  const theme=d.theme||{mode:'automatic',manual_theme:'default',decorations:true};
+  const choices=[['default','Default club branding'],['christmas','Christmas'],['summer','Summer'],['halloween','Halloween'],['matchday','Matchday']];
+  return h.heading('Club Office · Appearance','Appearance & themes','Set the look of the clubhouse for the whole club.')+
+   `<section class="panel panel-pad theme-settings"><div class="field-grid"><label class="field"><span>Theme activation</span><select id="theme-mode"><option value="automatic" ${theme.mode==='automatic'?'selected':''}>Automatic seasonal themes</option><option value="manual" ${theme.mode==='manual'?'selected':''}>Manual selection</option><option value="disabled" ${theme.mode==='disabled'?'selected':''}>Disabled · use default</option></select><small>Automatic themes follow the club calendar. Manual selection overrides the calendar.</small></label><label class="field"><span>Selected theme</span><select id="theme-manual">${choices.map(([value,label])=>`<option value="${value}" ${theme.manual_theme===value?'selected':''}>${label}</option>`).join('')}</select><small>Used when Manual selection is active.</small></label></div><label class="theme-decoration-option"><input id="theme-decorations" type="checkbox" ${theme.decorations?'checked':''}><span><strong>Seasonal decorations</strong><small>Enable subtle visual effects where supported, such as falling snow during Christmas.</small></span></label><div class="theme-schedule"><h3>Automatic schedule</h3><div><span>Christmas</span><b>1–26 December</b></div><div><span>Halloween</span><b>20–31 October</b></div><div><span>Summer</span><b>June–August</b></div><div><span>All other dates</span><b>Default club branding</b></div></div><div class="theme-save-row"><p>Applies to all signed-in members. No external services or paid assets are used.</p><button class="btn btn-primary" type="button" data-office-action="save-theme">Save appearance</button></div></section>`;
+ }
  function render(){
-  const r=route();const allowed=r.section==='finance'?can('payments.view'):['matches','match'].includes(r.section)?can('games.view'):r.section==='members'?can('access.manage'):r.section==='people'?(can('players.view')||can('access.manage')):true;
+  const r=route();const allowed=r.section==='finance'?can('payments.view'):['matches','match'].includes(r.section)?can('games.view'):r.section==='members'?can('access.manage'):r.section==='appearance'?d.user.role==='super_admin':r.section==='people'?(can('players.view')||can('access.manage')):true;
   if(!allowed)return `<div class="native-office">${nav(r.section)}${h.heading('Club Office','This section isn’t in your profile','Choose one of the available Club Office sections.')}</div>`;
-  return `<div class="native-office">${nav(r.section)}${r.section==='matches'?matches():r.section==='match'?h.matchDetail(r.id):r.section==='finance'?finances():['people','members'].includes(r.section)?people(r.section):overview()}</div>`;
+  return `<div class="native-office">${nav(r.section)}${r.section==='matches'?matches():r.section==='match'?h.matchDetail(r.id):r.section==='finance'?finances():['people','members'].includes(r.section)?people(r.section):r.section==='appearance'?appearance():overview()}</div>`;
  }
  async function perform(a,id,b){
   if(window.footballPreviewActive)throw new Error('Member preview is read-only. Exit preview to make changes.');
   const f=d.finance,record=d.player_records?.find(p=>p.id===id),game=d.games.find(g=>g.id===id);
+  if(a==='save-theme'){
+   if(d.user.role!=='super_admin')throw new Error('Only the Club owner can change the club theme');
+   const mode=document.getElementById('theme-mode')?.value||'automatic',manual_theme=document.getElementById('theme-manual')?.value||'default',decorations=!!document.getElementById('theme-decorations')?.checked;
+   await window.api.post('/api/club.php',{action:'theme_settings',mode,manual_theme,decorations});
+   await h.refresh();h.toast('Appearance settings saved for the whole club.');return;
+  }
   if(a==='member-access'){await window.ClubAccess.editPlayer(record);return;}
   if(a==='new-player'||a==='edit-player'){
    h.showDialog(record?'Edit player':'Add player','Player contact details stay in the board’s records.',field('Name','name',record?.name||'','text','required maxlength="160"')+field('Email','email',record?.email||'','email','maxlength="254"')+field('Phone','phone',record?.phone||'','tel','maxlength="64"')+(d.user.role==='super_admin'?`<label class="field">Skill level<select name="skill_level"><option value="" ${record&&record.skill_level==null?'selected':''}>Not set (uses 3)</option>${[1,2,3,4,5].map(level=>`<option value="${level}" ${Number(record?record.skill_level:3)===level?'selected':''}>${level}</option>`).join('')}</select><small>1 = lowest, 5 = highest. Used to balance auto-selected teams. Guests always use level 3.</small></label>`:''),fd=>write('players',{name:fd.get('name').trim(),email:fd.get('email').trim()||null,phone:fd.get('phone').trim()||null,...(fd.has('skill_level')?{skill_level:fd.get('skill_level')===''?null:Number(fd.get('skill_level'))}:{})},record?.id));return;
