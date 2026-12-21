@@ -27,8 +27,8 @@
   async function regenerate(){
    if(generating)return;generating=true;
    const button=document.getElementById('lineup-auto'),select=document.getElementById('lineup-count'),error=document.getElementById('lineup-draft-error'),submit=document.querySelector('#club-form button[type="submit"]');
-   button.disabled=select.disabled=submit.disabled=true;button.classList.add('is-loading');error.textContent='';
-   try{const next=Number(select.value);draft=await generate(next);count=next;draw();}catch(e){select.value=String(count);error.textContent=e.message;}finally{generating=false;button.disabled=select.disabled=submit.disabled=false;button.classList.remove('is-loading');}
+   button.disabled=select.disabled=submit.disabled=true;let loadingTimer=setTimeout(()=>button.classList.add('is-loading'),180);error.textContent='';
+   try{const next=Number(select.value);draft=await generate(next);count=next;draw();}catch(e){select.value=String(count);error.textContent=e.message;}finally{clearTimeout(loadingTimer);generating=false;button.disabled=select.disabled=submit.disabled=false;button.classList.remove('is-loading');}
   }
   draw();document.getElementById('lineup-auto').onclick=regenerate;document.getElementById('lineup-count').onchange=regenerate;
   document.getElementById('lineup-assignments').onchange=()=>{draft={...draft,teams:readTeams(),captains:Array.from({length:count},(_,i)=>document.querySelector(`[name="captain:${i}"]`)?.value||null)};draw();};
