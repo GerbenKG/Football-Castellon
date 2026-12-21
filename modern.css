@@ -195,7 +195,7 @@ svg.arrow-flight {
   height: var(--nav-indicator-height, 0px);
   border-radius: 10px;
   background: #edf2e5;
-  opacity: 0;
+  opacity: 1;
   transform: translate(var(--nav-indicator-left, 0px), var(--nav-indicator-top, 0px));
   pointer-events: none;
 }
