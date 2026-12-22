@@ -373,12 +373,12 @@
   function translateValue(value){
     if(language==='en')return value;
     if(Object.prototype.hasOwnProperty.call(catalogTranslations,value))return catalogTranslations[value]||value;
-    const normalized=String(value).replace(/\\d+(?:[.,]\\d+)?/g,'{n}').toLocaleLowerCase('en');
+    const normalized=String(value).replace(/\d+(?:[.,]\d+)?/g,'{n}').toLocaleLowerCase('en');
     const dynamic=dynamicTranslations[normalized];
     if(dynamic){
-      const numbers=String(value).match(/\\d+(?:[.,]\\d+)?/g)||[];
+      const numbers=String(value).match(/\d+(?:[.,]\d+)?/g)||[];
       let translated=dynamic;
-      for(const number of numbers)translated=translated.replace(/\\d+(?:[.,]\\d+)?/,number);
+      for(const number of numbers)translated=translated.replace(/\d+(?:[.,]\d+)?/,number);
       return translated;
     }
     if(Object.prototype.hasOwnProperty.call(translations,value))return translations[value];
@@ -439,8 +439,8 @@
     catalogTranslations=values&&typeof values==='object'?values:{};
     dynamicTranslations={};
     for(const [source,translation] of Object.entries(catalogTranslations)){
-      if(typeof translation==='string'&&translation&&/\\d/.test(source)){
-        dynamicTranslations[String(source).replace(/\\d+(?:[.,]\\d+)?/g,'{n}').toLocaleLowerCase('en')]=translation;
+      if(typeof translation==='string'&&translation&&/\d/.test(source)){
+        dynamicTranslations[String(source).replace(/\d+(?:[.,]\d+)?/g,'{n}').toLocaleLowerCase('en')]=translation;
       }
     }
     setLanguage(language);
