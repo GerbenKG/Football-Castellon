@@ -344,15 +344,43 @@
     "Current favourite":"Equipo favorito actual",
     "Change favourite":"Cambiar equipo favorito",
     "No favourite club selected":"No has elegido ningún equipo favorito"
+    ,'Your Colours':'Tus colores'
+    ,'Your favourite football club':'Tu equipo de fútbol favorito'
+    ,'Change club':'Cambiar equipo'
+    ,'Change favourite club':'Cambiar equipo favorito'
+    ,'Defender':'Defensa'
+    ,'Midfielder':'Centrocampista'
+    ,'Forward':'Delantero'
+    ,'Goalkeeper':'Portero'
+    ,'Shirt':'Camiseta'
+    ,'Club board':'Directiva del club'
+    ,'Full access':'Acceso completo'
+    ,'FC Castellón member':'Miembro del FC Castellón'
+    ,'Edit my details':'Editar mis datos'
+    ,'Language / Idioma':'Idioma'
+    ,'Preferred language':'Idioma preferido'
+    ,'Choose the language used across your club experience.':'Elige el idioma de toda tu experiencia en el club.'
+    ,'Display language':'Idioma de visualización'
+    ,'Your colours':'Tus colores'
+    ,'Your favourite football club':'Tu equipo de fútbol favorito'
+    ,'Change club':'Cambiar equipo'
   };
   let language='en',observer;
-  const translateValue=value=>translations[value]||value;
+  const lowerTranslations=Object.fromEntries(Object.entries(translations).map(([key,value])=>[key.toLocaleLowerCase('en'),value]));
+  const translateValue=value=>translations[value]||lowerTranslations[String(value).toLocaleLowerCase('en')]||value;
+  const escapeRegExp=value=>value.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\  const translateValue=value=>translations[value]||value;');
   function translateNode(node){
     if(language!=='es'||!node||node.nodeType!==Node.TEXT_NODE)return;
     const raw=node.nodeValue,trimmed=raw.trim();
     if(!trimmed)return;
     let translated=translateValue(trimmed);
-    if(translated===trimmed){for(const prefix of ['Voting closes','Voting opens','Updated','Last updated','Thank you for']){if(trimmed.startsWith(prefix+' ')){translated=translateValue(prefix)+trimmed.slice(prefix.length);break;}}}
+    if(translated===trimmed){
+      // Translate known labels embedded in composed UI strings (e.g. player role + shirt + permissions).
+      for(const [source,target] of Object.entries(translations).filter(([source])=>source.includes(' ')).sort((a,b)=>b[0].length-a[0].length)){
+        translated=translated.replace(new RegExp(escapeRegExp(source),'gi'),match=>match===match.toUpperCase()?target.toUpperCase():target);
+      }
+      for(const prefix of ['Voting closes','Voting opens','Updated','Last updated','Thank you for']){if(translated.startsWith(prefix+' ')){translated=translateValue(prefix)+translated.slice(prefix.length);break;}}
+    }
     if(translated!==trimmed)node.nodeValue=raw.replace(trimmed,translated);
   }
   function translateElement(el){
