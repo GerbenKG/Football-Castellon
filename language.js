@@ -204,7 +204,40 @@
     "September":"septiembre",
     "October":"octubre",
     "November":"noviembre",
-    "December":"diciembre"
+    "December":"diciembre",
+    "Club board · Full access":"Directiva del club · Acceso completo",
+    "Club board":"Directiva del club",
+    "Club treasurer":"Tesorero del club",
+    "Match organiser":"Organizador de partidos",
+    "Club member":"Miembro del club",
+    "No votes were cast.":"No se han emitido votos.",
+    "Voting closed":"Votación cerrada",
+    "Voting closes":"La votación se cierra",
+    "No one has voted yet.":"Todavía no ha votado nadie.",
+    "Your session ended. Please sign in again.":"Tu sesión ha caducado. Inicia sesión de nuevo.",
+    "Please choose a valid language.":"Selecciona un idioma válido.",
+    "Only English and Spanish are supported.":"Solo se admiten inglés y español.",
+    "This payment has already been confirmed":"Este pago ya está confirmado",
+    "Payment no longer applies; refresh the page":"Este pago ya no está disponible; actualiza la página",
+    "You do not have permission to do this":"No tienes permiso para realizar esta acción",
+    "Unable to save club changes. Please refresh and try again.":"No se pudieron guardar los cambios. Actualiza la página e inténtalo de nuevo.",
+    "Unable to load predictions":"No se pudieron cargar las predicciones",
+    "Enter a whole-number score from 0 to 20.":"Introduce un resultado con números enteros entre 0 y 20.",
+    "Only match participants can vote for a teammate who played":"Solo los participantes del partido pueden votar por otro compañero que haya jugado.",
+    "Choose a teammate":"Elige a un compañero",
+    "Voting opens after the result is recorded":"La votación se abre después de registrar el resultado",
+    "Voting closed two days after the match ended":"La votación se cerró dos días después del partido",
+    "Your account must be linked to a player profile before you can vote":"Tu cuenta debe estar vinculada a un perfil de jugador para poder votar.",
+    "This club is not available in the game":"Este equipo no está disponible en el juego.",
+    "Choose like or dislike":"Elige «Me gusta» o «No me gusta».",
+    "A match fee can only be written off after the match has ended":"Una cuota solo se puede anular después de que termine el partido.",
+    "A confirmed payment cannot be written off":"No se puede anular un pago confirmado.",
+    "Select a valid record":"Selecciona un registro válido.",
+    "Please complete the text within the stated limit":"Completa el texto respetando el límite indicado.",
+    "An error occurred":"Se ha producido un error",
+    "Updated":"Actualizado",
+    "Voting opens":"La votación se abre",
+    "Last updated":"Última actualización"
   };
   let language='en',observer;
   const translateValue=value=>translations[value]||value;
@@ -212,7 +245,8 @@
     if(language!=='es'||!node||node.nodeType!==Node.TEXT_NODE)return;
     const raw=node.nodeValue,trimmed=raw.trim();
     if(!trimmed)return;
-    const translated=translateValue(trimmed);
+    let translated=translateValue(trimmed);
+    if(translated===trimmed){for(const prefix of ['Voting closes','Voting opens','Updated','Last updated']){if(trimmed.startsWith(prefix+' ')){translated=translateValue(prefix)+trimmed.slice(prefix.length);break;}}}
     if(translated!==trimmed)node.nodeValue=raw.replace(trimmed,translated);
   }
   function translateElement(el){
