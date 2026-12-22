@@ -278,8 +278,18 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
     $memberAccounts=[];
     if($user['role']==='super_admin')foreach($pdo->query('SELECT email,display_name,role,active,player_id FROM access_profiles ORDER BY display_name')->fetchAll() as $member){$member['active']=(bool)$member['active'];$member['preview_key']=previewMemberKey($member['email']);$member['favorite_club']=$favorites[hash('sha256',strtolower($member['email']))]??null;$memberAccounts[]=$member;}
     $languagePreference = clubRecord($pdo, 'language:' . $user['id']);
-    $language = in_array($languagePreference['language'] ?? 'en', ['en', 'es'], true) ? $languagePreference['language'] : 'en';
-    return ['language' => $language, 'user' => $publicUser, 'preview' => $user['_preview'] ?? null, 'permissions' => $permissions, 'players' => $players, 'games' => $games, 'signups' => $rows,
+    $languageSettings = clubRecord($pdo, 'i18n:languages') ?? [
+        'en' => ['name'=>'English','active'=>true],
+        'es' => ['name'=>'Español','active'=>true]
+    ];
+    if (!isset($languageSettings['en'])) $languageSettings['en'] = ['name'=>'English','active'=>true];
+    $activeLanguages = array_filter($languageSettings, static fn($item) => is_array($item) && !empty($item['active']));
+    $requestedLanguage = is_string($languagePreference['language'] ?? null) ? $languagePreference['language'] : 'en';
+    $language = isset($activeLanguages[$requestedLanguage]) ? $requestedLanguage : 'en';
+    $translationCatalog = clubRecord($pdo, 'i18n:catalog') ?? [];
+    $translations = clubRecord($pdo, 'i18n:translations:' . $language) ?? [];
+    return ['language' => $language, 'languages' => $activeLanguages, 'translations' => $translations,
+        'i18n_catalog' => ($user['role'] ?? '') === 'super_admin' ? $translationCatalog : [], 'user' => $publicUser, 'preview' => $user['_preview'] ?? null, 'permissions' => $permissions, 'players' => $players, 'games' => $games, 'signups' => $rows,
         'seasons' => $seasons, 'my_tickets' => $myTickets, 'announcements' => $permissions['clubhouse.view'] ? $announcements : [], 'matches' => (object) $matches,
         'votes' => (object) $votes, 'my_votes' => (object) $myVotes, 'player_cards' => (object) $cards, 'waiting' => $waiting, 'declined' => $declined, 'payment_reports' => $reports, 'lineup_players'=>$lineupPlayers,
         'bibs_assignments'=>$pdo->query('SELECT id,game_id,player_id FROM game_players WHERE took_bibs=1 AND player_id IS NOT NULL')->fetchAll(),
