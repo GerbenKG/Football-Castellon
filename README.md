@@ -367,22 +367,21 @@ installed web app is launched or resumed; a closed app cannot be updated in the
 background.
 
 
-## English and Spanish language support
+## Language management
 
-Members can choose **English** or **Español** in **My Club → Preferred language**.
-The preference is stored against the signed-in member account in the existing
-club-record store, so it follows that member across browsers and devices. English
-remains the default for existing members and accounts without a saved preference.
-The clubhouse and Club Office render in the selected language without signing out.
-Date, time and currency formatting follows the selected locale. The translation
-runtime is kept in `language.js`; add future languages there rather than adding
-page-specific language switches.
+The Club owner can manage application languages in **Club Office → Languages**.
 
-Manual verification on the feature branch:
-- Sign in as a member and open My Club.
-- Change the preferred language to Español; verify navigation, clubhouse pages,
-  match flows, My Club, dialogs and Club Office labels update without reloading.
-- Navigate away and back, refresh, then sign in on another browser to confirm the
-  preference follows the account.
-- Switch back to English and verify the interface and locale formatting return.
-- Confirm a member in read-only preview cannot change the selected member's preference.
+- Add a language using its display name and language code (for example, Nederlands / `nl`).
+- Activate or deactivate languages. Only active languages appear in **My Club → Preferred language**. English is the required source language.
+- The translation catalogue stores source text and editable translations independently for each language.
+- Use **Collect text from this screen** while visiting the clubhouse, matches, squad, My Club, Club Office and dialogs. The collector records original English text, including dynamically rendered labels and common accessibility/form attributes. Repeat on each screen to discover new source lines.
+- Select a target language, search for a source line, edit its translation and save it. Saved catalogue translations take precedence over the legacy Spanish fallback dictionary.
+- Players select their preferred active language in **My Club**. Their choice is saved to their account and applied across the application.
+
+The collector is intentionally screen-based: newly added UI text is collected by visiting the screen where it appears. Open dialogs and other conditional states before collecting if their text needs to be included.
+
+Manual verification:
+- Add a language and confirm it is available only after activation.
+- Collect text from each application page and open important dialogs before collecting.
+- Save translations, switch to that language in My Club, and verify navigation, forms, dialogs and notifications.
+- Deactivate a language and confirm it disappears from the player selector; a member currently using it should fall back to English.
