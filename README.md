@@ -365,3 +365,24 @@ is entering information. No user action such as reinstalling or clearing browser
 data is required. On iOS, the browser checks for service-worker updates when the
 installed web app is launched or resumed; a closed app cannot be updated in the
 background.
+
+
+## English and Spanish language support
+
+Members can choose **English** or **Español** in **My Club → Preferred language**.
+The preference is stored against the signed-in member account in the existing
+club-record store, so it follows that member across browsers and devices. English
+remains the default for existing members and accounts without a saved preference.
+The clubhouse and Club Office render in the selected language without signing out.
+Date, time and currency formatting follows the selected locale. The translation
+runtime is kept in `language.js`; add future languages there rather than adding
+page-specific language switches.
+
+Manual verification on the feature branch:
+- Sign in as a member and open My Club.
+- Change the preferred language to Español; verify navigation, clubhouse pages,
+  match flows, My Club, dialogs and Club Office labels update without reloading.
+- Navigate away and back, refresh, then sign in on another browser to confirm the
+  preference follows the account.
+- Switch back to English and verify the interface and locale formatting return.
+- Confirm a member in read-only preview cannot change the selected member's preference.
