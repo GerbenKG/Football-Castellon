@@ -366,49 +366,83 @@
     ,'Your favourite football club':'Tu equipo de fútbol favorito'
     ,'Change club':'Cambiar equipo'
   };
-  let language='en',observer;
   const lowerTranslations=Object.fromEntries(Object.entries(translations).map(([key,value])=>[key.toLocaleLowerCase('en'),value]));
-  const translateValue=value=>translations[value]||lowerTranslations[String(value).toLocaleLowerCase('en')]||value;
+  let language='en',observer,catalogTranslations={};
+  const originalText=new WeakMap(),lastText=new WeakMap(),originalAttrs=new WeakMap(),lastAttrs=new WeakMap();
   const escapeRegExp=value=>value.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
+  function translateValue(value){
+    if(language==='en')return value;
+    if(Object.prototype.hasOwnProperty.call(catalogTranslations,value))return catalogTranslations[value]||value;
+    if(Object.prototype.hasOwnProperty.call(translations,value))return translations[value];
+    return language==='es'?(lowerTranslations[String(value).toLocaleLowerCase('en')]||value):value;
+  }
   function translateNode(node){
-    if(language!=='es'||!node||node.nodeType!==Node.TEXT_NODE)return;
-    const raw=node.nodeValue,trimmed=raw.trim();
-    if(!trimmed)return;
+    if(!node||node.nodeType!==Node.TEXT_NODE)return;
+    const raw=node.nodeValue,previous=lastText.get(node);
+    const source=previous===raw?(originalText.get(node)??raw):raw;
+    originalText.set(node,source);
+    const trimmed=source.trim();if(!trimmed)return;
     let translated=translateValue(trimmed);
-    if(translated===trimmed){
-      // Translate known labels embedded in composed UI strings (e.g. player role + shirt + permissions).
-      for(const [source,target] of Object.entries(translations).filter(([source])=>source.includes(' ')||['Defender','Midfielder','Forward','Goalkeeper','Shirt'].includes(source)).sort((a,b)=>b[0].length-a[0].length)){
-        translated=translated.replace(new RegExp(escapeRegExp(source),'gi'),match=>match===match.toUpperCase()?target.toUpperCase():target);
+    if(language==='es'&&translated===trimmed){
+      for(const [from,to] of Object.entries(translations).filter(([from])=>from.includes(' ')||['Defender','Midfielder','Forward','Goalkeeper','Shirt'].includes(from)).sort((a,b)=>b[0].length-a[0].length)){
+        translated=translated.replace(new RegExp(escapeRegExp(from),'gi'),match=>match===match.toUpperCase()?to.toUpperCase():to);
       }
-      for(const prefix of ['Voting closes','Voting opens','Updated','Last updated','Thank you for']){if(translated.startsWith(prefix+' ')){translated=translateValue(prefix)+translated.slice(prefix.length);break;}}
     }
-    if(translated!==trimmed)node.nodeValue=raw.replace(trimmed,translated);
+    const next=source.replace(trimmed,translated);
+    if(raw!==next)node.nodeValue=next;
+    lastText.set(node,next);
   }
   function translateElement(el){
-    if(language!=='es'||!el||el.nodeType!==Node.ELEMENT_NODE)return;
+    if(!el||el.nodeType!==Node.ELEMENT_NODE)return;
+    let originals=originalAttrs.get(el);if(!originals){originals={};originalAttrs.set(el,originals);}
+    let applied=lastAttrs.get(el);if(!applied){applied={};lastAttrs.set(el,applied);}
     for(const attr of ['placeholder','aria-label','title','alt']){
-      const value=el.getAttribute(attr);if(value&&translations[value])el.setAttribute(attr,translations[value]);
+      const current=el.getAttribute(attr);if(current===null)continue;
+      const source=applied[attr]===current?(originals[attr]??current):current;
+      originals[attr]=source;
+      const next=translateValue(source);
+      if(next!==current)el.setAttribute(attr,next);
+      applied[attr]=next;
     }
-    if(el.tagName==='OPTION'&&el.textContent.trim()&&translations[el.textContent.trim()])el.textContent=translations[el.textContent.trim()];
   }
   function scan(root=document.body){
-    if(language!=='es'||!root)return;
+    if(!root)return;
     if(root.nodeType===Node.TEXT_NODE){translateNode(root);return;}
     if(root.nodeType===Node.ELEMENT_NODE)translateElement(root);
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
     let node;while((node=walker.nextNode()))translateNode(node);
     if(root.querySelectorAll)root.querySelectorAll('*').forEach(translateElement);
   }
+  function observe(){
+    if(!document.body)return;
+    if(observer)observer.disconnect();
+    observer=new MutationObserver(records=>{for(const record of records){if(record.type==='characterData')translateNode(record.target);else record.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE||n.nodeType===Node.TEXT_NODE)scan(n);});}});
+    observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+  }
   function setLanguage(next){
-    language=next==='es'?'es':'en';
+    language=String(next||'en');
     document.documentElement.lang=language;
     document.documentElement.dataset.language=language;
-    document.documentElement.setAttribute('translate',language==='es'?'yes':'no');
-    if(observer)observer.disconnect();
-    if(language==='es')scan();
-    if(observer)observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+    document.documentElement.setAttribute('translate','yes');
+    scan();observe();
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{observer=new MutationObserver(records=>{if(language!=='es')return;for(const record of records){if(record.type==='characterData')translateNode(record.target);else record.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE||n.nodeType===Node.TEXT_NODE)scan(n);});}});observer.observe(document.body,{subtree:true,childList:true,characterData:true});});
-  else {observer=new MutationObserver(records=>{if(language!=='es')return;for(const record of records){if(record.type==='characterData')translateNode(record.target);else record.addedNodes.forEach(n=>{if(n.nodeType===Node.ELEMENT_NODE||n.nodeType===Node.TEXT_NODE)scan(n);});}});if(document.body)observer.observe(document.body,{subtree:true,childList:true,characterData:true});}
-  window.FCI18n={setLanguage,get language(){return language;},get locale(){return language==='es'?'es-ES':'en-GB';},t:key=>language==='es'?translateValue(key):key};
+  function setCatalog(next,values){
+    language=String(next||language||'en');
+    catalogTranslations=values&&typeof values==='object'?values:{};
+    setLanguage(language);
+  }
+  function collect(){
+    const found=new Set();
+    const add=value=>{if(typeof value!=='string')return;const text=value.trim().replace(/\s+/g,' ');if(text&&text.length<=500&&!/^[\d\W_]+$/u.test(text))found.add(text);};
+    const root=document.body;if(!root)return [];
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    let node;while((node=walker.nextNode()))add(originalText.get(node)??node.nodeValue);
+    root.querySelectorAll('*').forEach(el=>{
+      const originals=originalAttrs.get(el)||{};
+      for(const attr of ['placeholder','aria-label','title','alt'])if(el.hasAttribute(attr))add(originals[attr]??el.getAttribute(attr));
+    });
+    return [...found];
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observe);else observe();
+  window.FCI18n={setLanguage,setCatalog,collect,get language(){return language;},get locale(){return language==='en'?'en-GB':language;},t:key=>translateValue(key)};
 })();
