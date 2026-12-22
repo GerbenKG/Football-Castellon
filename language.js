@@ -353,6 +353,7 @@
     ,'Forward':'Delantero'
     ,'Goalkeeper':'Portero'
     ,'Shirt':'Camiseta'
+    ,'Netherlands':'Países Bajos'
     ,'Club board':'Directiva del club'
     ,'Full access':'Acceso completo'
     ,'FC Castellón member':'Miembro del FC Castellón'
@@ -376,7 +377,7 @@
     let translated=translateValue(trimmed);
     if(translated===trimmed){
       // Translate known labels embedded in composed UI strings (e.g. player role + shirt + permissions).
-      for(const [source,target] of Object.entries(translations).filter(([source])=>source.includes(' ')).sort((a,b)=>b[0].length-a[0].length)){
+      for(const [source,target] of Object.entries(translations).filter(([source])=>source.includes(' ')||['Defender','Midfielder','Forward','Goalkeeper','Shirt'].includes(source)).sort((a,b)=>b[0].length-a[0].length)){
         translated=translated.replace(new RegExp(escapeRegExp(source),'gi'),match=>match===match.toUpperCase()?target.toUpperCase():target);
       }
       for(const prefix of ['Voting closes','Voting opens','Updated','Last updated','Thank you for']){if(translated.startsWith(prefix+' ')){translated=translateValue(prefix)+translated.slice(prefix.length);break;}}
