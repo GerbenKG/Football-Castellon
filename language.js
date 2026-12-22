@@ -368,7 +368,7 @@
   let language='en',observer;
   const lowerTranslations=Object.fromEntries(Object.entries(translations).map(([key,value])=>[key.toLocaleLowerCase('en'),value]));
   const translateValue=value=>translations[value]||lowerTranslations[String(value).toLocaleLowerCase('en')]||value;
-  const escapeRegExp=value=>value.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\  const translateValue=value=>translations[value]||value;');
+  const escapeRegExp=value=>value.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
   function translateNode(node){
     if(language!=='es'||!node||node.nodeType!==Node.TEXT_NODE)return;
     const raw=node.nodeValue,trimmed=raw.trim();
