@@ -1,6 +1,6 @@
 (() => {
  'use strict';
- let lastFinanceRoute='',d=null,h=null,financeSeason='',financeTab='payments',paymentFilter='open',expenseFilter='unpaid',matchFilter='upcoming',peopleFilter='active',peopleSearch='';
+ let lastFinanceRoute='',d=null,h=null,financeSeason='',financeTab='payments',paymentFilter='open',expenseFilter='unpaid',matchFilter='upcoming',peopleFilter='active',peopleSearch='',translationLanguage='es',translationSearch='';
  const can=p=>d?.permissions[p]===true;
  const esc=s=>h.esc(s),money=v=>h.money(v),date=v=>h.date(v),rows=id=>window.ClubModel.squad(d,id);
  const action=(label,a,id='',extra='')=>`<button type="button" class="btn btn-outline btn-small" data-office-action="${a}" data-id="${esc(id)}" ${extra}>${label}</button>`;
@@ -13,7 +13,7 @@
  const navLink=(title,section,ico,description)=>`<a class="office-destination" href="${href(section)}"><span class="office-destination-icon">${h.icon(ico,23)}</span><span><strong>${title}</strong><small>${description}</small></span>${h.icon('chevron',16)}</a>`;
  function nav(section){
   const active=section==='match'?'matches':section==='members'?'people':section;
-  const entries=[['overview','Overview','home'],...(can('games.view')?[['matches','Matches','calendar']]:[]),...(can('payments.view')?[['finance','Finances','wallet']]:[]),...(can('players.view')||can('access.manage')?[['people','People','squad']]:[]),...(d.user.role==='super_admin'?[['appearance','Appearance','shirt']]:[])];
+  const entries=[['overview','Overview','home'],...(can('games.view')?[['matches','Matches','calendar']]:[]),...(can('payments.view')?[['finance','Finances','wallet']]:[]),...(can('players.view')||can('access.manage')?[['people','People','squad']]:[]),...(d.user.role==='super_admin'?[['appearance','Appearance','shirt'],['languages','Languages','globe']]:[])];
   return `<nav class="office-workspace-nav" aria-label="Club Office sections">${entries.map(([id,label,ico])=>`<a href="${href(id)}" ${id===active?'class="active" aria-current="page"':''}>${h.icon(ico,17)}<span>${label}</span></a>`).join('')}</nav>`;
  }
  function overview(){
@@ -76,10 +76,26 @@
   return h.heading('Club Office · Appearance','Appearance & themes','Set the look of the clubhouse for the whole club.')+
    `<section class="panel panel-pad theme-settings"><div class="notice theme-active-status"><strong>Active theme today: ${esc(activeLabel)}</strong><span>Club date: ${esc(today||'unavailable')}. ${theme.mode==='automatic'?'This is calculated automatically from the Europe/Madrid calendar.':theme.mode==='manual'?'The manual selection is currently overriding the calendar.':'Seasonal themes are currently disabled.'}</span></div><div class="field-grid"><label class="field"><span>Theme activation</span><select id="theme-mode"><option value="automatic" ${theme.mode==='automatic'?'selected':''}>Automatic seasonal themes</option><option value="manual" ${theme.mode==='manual'?'selected':''}>Manual selection</option><option value="disabled" ${theme.mode==='disabled'?'selected':''}>Disabled · use default</option></select><small>Automatic themes follow the club calendar. Manual selection overrides the calendar.</small></label><label class="field"><span>Selected theme</span><select id="theme-manual">${choices.map(([value,label])=>`<option value="${value}" ${theme.manual_theme===value?'selected':''}>${label}</option>`).join('')}</select><small>Used when Manual selection is active.</small></label></div><div class="theme-decoration-option"><div class="theme-decoration-copy"><strong>Seasonal decorations</strong><small>Enable festive decorations and effects, including themed icons and falling snow during Christmas.</small></div><button class="theme-decoration-toggle" id="theme-decorations-toggle" type="button" role="switch" aria-checked="${theme.decorations?'true':'false'}" data-office-action="toggle-theme-decorations"><span class="theme-toggle-track" aria-hidden="true"><span></span></span><strong>${theme.decorations?'Enabled':'Disabled'}</strong></button></div><div class="theme-schedule"><h3>Automatic schedule</h3><div><span>Christmas</span><b>1–26 December</b></div><div><span>Halloween</span><b>20–31 October</b></div><div><span>Summer</span><b>June–August</b></div><div><span>All other dates</span><b>Default club branding</b></div></div><div class="theme-save-row"><p>Applies to all signed-in members. No external services or paid assets are used.</p><button class="btn btn-primary" type="button" data-office-action="save-theme">Save appearance</button></div></section>`;
  }
+ function languages(){
+  const configured=d.languages||{en:{name:'English',active:true}};
+  const codes=Object.keys(configured);
+  if(!configured[translationLanguage]||translationLanguage==='en')translationLanguage=codes.find(code=>code!=='en')||'en';
+  const catalog=Object.keys(d.i18n_catalog||{}).sort((a,b)=>a.localeCompare(b));
+  const translations=d.translations||{};
+  const visible=catalog.filter(source=>!translationSearch||source.toLocaleLowerCase().includes(translationSearch.toLocaleLowerCase()));
+  const languageRows=codes.map(code=>{const item=configured[code];return `<div class="language-admin-row"><div><strong>${esc(item.name)}</strong><small>${esc(code)} · ${code==='en'?'Source language':'Target language'}</small></div><span class="language-status ${item.active?'is-active':'is-inactive'}">${item.active?'Active':'Inactive'}</span>${code==='en'?'<span class="muted">Required</span>':action(item.active?'Deactivate':'Activate','toggle-language',code)}</div>`;}).join('');
+  const translationRows=visible.map((source,index)=>`<div class="translation-admin-row"><div class="translation-source"><strong>${esc(source)}</strong><small>Source line ${index+1}</small></div><textarea rows="2" data-translation-source="${esc(source)}" placeholder="Enter translation…">${esc(translations[source]||'')}</textarea><button type="button" class="btn btn-outline btn-small" data-office-action="save-translation" data-id="${index}">Save</button></div>`).join('');
+  return h.heading('Club Office · Languages','Language management','Add languages, control availability and translate the text used throughout the clubhouse.')+
+   `<section class="panel panel-pad language-admin-section"><h3>Configured languages</h3><p class="muted">Only active languages appear in players’ My Club language selector. English remains the source language.</p><div class="language-admin-list">${languageRows}</div><div class="language-add-row"><label class="field"><span>Language name</span><input id="new-language-name" placeholder="e.g. Nederlands"></label><label class="field"><span>Language code</span><input id="new-language-code" placeholder="e.g. nl" maxlength="5"></label><button class="btn btn-primary" type="button" data-office-action="add-language">Add language</button></div></section>
+   <section class="panel panel-pad language-admin-section"><div class="language-admin-heading"><div><h3>Translation catalogue</h3><p class="muted">Collect text from the current screen, then translate each source line. Visit other pages and repeat to build the full catalogue.</p></div><button class="btn btn-outline" type="button" data-office-action="collect-translations">Collect text from this screen</button></div>
+    <div class="language-translation-toolbar"><label class="field"><span>Translate into</span><select id="translation-language">${codes.filter(code=>code!=='en').map(code=>`<option value="${esc(code)}" ${translationLanguage===code?'selected':''}>${esc(configured[code].name)} (${esc(code)})</option>`).join('')}</select></label><label class="field"><span>Find a source line</span><input id="translation-search" type="search" value="${esc(translationSearch)}" placeholder="Search text…"></label><span class="language-catalog-count">${catalog.length} source lines</span></div>
+    <div class="translation-admin-list">${translationRows||empty('No source lines collected yet','Use “Collect text from this screen” while visiting the application pages.')}</div>
+   </section>`;
+ }
  function render(){
-  const r=route();const allowed=r.section==='finance'?can('payments.view'):['matches','match'].includes(r.section)?can('games.view'):r.section==='members'?can('access.manage'):r.section==='appearance'?d.user.role==='super_admin':r.section==='people'?(can('players.view')||can('access.manage')):true;
+  const r=route();const allowed=r.section==='finance'?can('payments.view'):['matches','match'].includes(r.section)?can('games.view'):r.section==='members'?can('access.manage'):r.section==='appearance'||r.section==='languages'?d.user.role==='super_admin':r.section==='people'?(can('players.view')||can('access.manage')):true;
   if(!allowed)return `<div class="native-office">${nav(r.section)}${h.heading('Club Office','This section isn’t in your profile','Choose one of the available Club Office sections.')}</div>`;
-  return `<div class="native-office">${nav(r.section)}${r.section==='matches'?matches():r.section==='match'?h.matchDetail(r.id):r.section==='finance'?finances():['people','members'].includes(r.section)?people(r.section):r.section==='appearance'?appearance():overview()}</div>`;
+  return `<div class="native-office">${nav(r.section)}${r.section==='matches'?matches():r.section==='match'?h.matchDetail(r.id):r.section==='finance'?finances():['people','members'].includes(r.section)?people(r.section):r.section==='appearance'?appearance():r.section==='languages'?languages():overview()}</div>`;
  }
  async function perform(a,id,b){
   if(window.footballPreviewActive)throw new Error('Member preview is read-only. Exit preview to make changes.');
@@ -94,6 +110,27 @@
    const mode=document.getElementById('theme-mode')?.value||'automatic',manual_theme=document.getElementById('theme-manual')?.value||'default',decorations=document.getElementById('theme-decorations-toggle')?.getAttribute('aria-checked')==='true';
    await window.api.post('/api/club.php',{action:'theme_settings',mode,manual_theme,decorations});
    await h.refresh();h.toast('Appearance settings saved for the whole club.');return;
+  }
+  if(a==='add-language'){
+   const name=document.getElementById('new-language-name')?.value.trim(),code=document.getElementById('new-language-code')?.value.trim();
+   if(!name||!code)throw new Error('Enter a language name and code.');
+   await window.api.post('/api/club.php',{action:'language_save',name,code,active:true});await h.refresh();h.toast('Language added.');return;
+  }
+  if(a==='toggle-language'){
+   const item=d.languages?.[id];if(!item||id==='en')return;
+   await window.api.post('/api/club.php',{action:'language_save',code:id,name:item.name,active:!item.active});await h.refresh();h.toast('Language availability updated.');return;
+  }
+  if(a==='collect-translations'){
+   const sources=window.FCI18n?.collect?.()||[];if(!sources.length)throw new Error('No text was found on this screen.');
+   let total=0;for(let i=0;i<sources.length;i+=500){const batch=sources.slice(i,i+500);await window.api.post('/api/club.php',{action:'language_collect',sources:batch});total+=batch.length;}
+   await h.refresh();h.toast(total+' text entries collected.');return;
+  }
+  if(a==='save-translation'){
+   const source=document.querySelectorAll('[data-translation-source]')[Number(id)]?.dataset.translationSource;
+   const input=Array.from(document.querySelectorAll('[data-translation-source]')).find(el=>el.dataset.translationSource===source);
+   if(!source||!input)throw new Error('Translation line not found.');
+   await window.api.post('/api/club.php',{action:'language_translation',code:translationLanguage,source,translation:input.value});
+   d.translations={...(d.translations||{}),[source]:input.value};h.toast('Translation saved.');return;
   }
   if(a==='member-access'){await window.ClubAccess.editPlayer(record);return;}
   if(a==='new-player'||a==='edit-player'){
@@ -138,6 +175,8 @@
   const b=e.target.closest('[data-office-action]');if(!b||b.disabled||!d)return;b.disabled=true;try{await perform(b.dataset.officeAction,b.dataset.id,b);}catch(error){h.toast(error.message);}finally{if(b.isConnected)b.disabled=false;}
  });
  document.addEventListener('change',async e=>{
+  if(e.target.id==='translation-language'){translationLanguage=e.target.value;h.render();return;}
+  if(e.target.id==='translation-search'){translationSearch=e.target.value;const cursor=e.target.selectionStart;h.render();const next=document.getElementById('translation-search');next?.focus();next?.setSelectionRange(cursor,cursor);return;}
   const kind=e.target.dataset.officeFilter;if(!kind)return;
   if(kind==='season'){financeSeason=e.target.value;try{await h.refresh();}catch(error){h.toast(error.message);}return;}
   if(kind==='payments')paymentFilter=e.target.value;if(kind==='expenses')expenseFilter=e.target.value;if(kind==='people')peopleFilter=e.target.value;h.render();
