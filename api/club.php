@@ -55,7 +55,7 @@ try {
             $catalog = clubRecord($pdo, 'i18n:catalog') ?? [];
             foreach ($sources as $source) {
                 if (!is_string($source)) continue;
-                $source = trim(preg_replace('/\\s+/u', ' ', strip_tags($source)));
+                $source = trim(preg_replace('/\s+/u', ' ', strip_tags($source)));
                 if ($source === '' || mb_strlen($source) > 500 || preg_match('/^[0-9\W_]+$/u', $source)) continue;
                 $catalog[$source] = true;
             }
