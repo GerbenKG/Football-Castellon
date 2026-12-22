@@ -377,7 +377,7 @@
     return language==='es'?(lowerTranslations[String(value).toLocaleLowerCase('en')]||value):value;
   }
   function translateNode(node){
-    if(!node||node.nodeType!==Node.TEXT_NODE)return;
+    if(!node||node.nodeType!==Node.TEXT_NODE||['SCRIPT','STYLE','NOSCRIPT'].includes(node.parentElement?.tagName))return;
     const raw=node.nodeValue,previous=lastText.get(node);
     const source=previous===raw?(originalText.get(node)??raw):raw;
     originalText.set(node,source);
@@ -396,7 +396,7 @@
     if(!el||el.nodeType!==Node.ELEMENT_NODE)return;
     let originals=originalAttrs.get(el);if(!originals){originals={};originalAttrs.set(el,originals);}
     let applied=lastAttrs.get(el);if(!applied){applied={};lastAttrs.set(el,applied);}
-    for(const attr of ['placeholder','aria-label','title','alt']){
+    for(const attr of ['placeholder','aria-label','title','alt','value']){
       const current=el.getAttribute(attr);if(current===null)continue;
       const source=applied[attr]===current?(originals[attr]??current):current;
       originals[attr]=source;
@@ -439,7 +439,7 @@
     let node;while((node=walker.nextNode()))add(originalText.get(node)??node.nodeValue);
     root.querySelectorAll('*').forEach(el=>{
       const originals=originalAttrs.get(el)||{};
-      for(const attr of ['placeholder','aria-label','title','alt'])if(el.hasAttribute(attr))add(originals[attr]??el.getAttribute(attr));
+      for(const attr of ['placeholder','aria-label','title','alt','value'])if(el.hasAttribute(attr))add(originals[attr]??el.getAttribute(attr));
     });
     return [...found];
   }
