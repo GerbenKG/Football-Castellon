@@ -404,7 +404,7 @@
     if(!el||el.nodeType!==Node.ELEMENT_NODE)return;
     let originals=originalAttrs.get(el);if(!originals){originals={};originalAttrs.set(el,originals);}
     let applied=lastAttrs.get(el);if(!applied){applied={};lastAttrs.set(el,applied);}
-    for(const attr of ['placeholder','aria-label','title','alt','value']){
+    for(const attr of ['placeholder','aria-label','title','alt']){
       const current=el.getAttribute(attr);if(current===null)continue;
       const source=applied[attr]===current?(originals[attr]??current):current;
       originals[attr]=source;
@@ -450,10 +450,13 @@
     const add=value=>{if(typeof value!=='string')return;const text=value.trim().replace(/\s+/g,' ');if(text&&text.length<=500&&!/^[\d\W_]+$/u.test(text))found.add(text);};
     const root=document.body;if(!root)return [];
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-    let node;while((node=walker.nextNode()))add(originalText.get(node)??node.nodeValue);
+    let node;while((node=walker.nextNode())){
+      if(node.parentElement?.closest('input,textarea,select,option,script,style,[contenteditable="true"],.profile-banner,.player-card,.leader,.inline-notes,.result-card,.payment-row,.birthday-panel,.avatar'))continue;
+      add(originalText.get(node)??node.nodeValue);
+    }
     root.querySelectorAll('*').forEach(el=>{
       const originals=originalAttrs.get(el)||{};
-      for(const attr of ['placeholder','aria-label','title','alt','value'])if(el.hasAttribute(attr))add(originals[attr]??el.getAttribute(attr));
+      for(const attr of ['placeholder','aria-label','title','alt'])if(el.hasAttribute(attr))add(originals[attr]??el.getAttribute(attr));
     });
     return [...found];
   }
