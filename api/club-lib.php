@@ -292,7 +292,7 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
     if (($user['role'] ?? '') === 'super_admin') {
         foreach (array_keys($languageSettings) as $code) $allTranslations[$code] = clubRecord($pdo, 'i18n:translations:' . $code) ?? [];
     }
-    return ['language' => $language, 'languages' => $activeLanguages, 'translations' => $translations,
+    return ['language' => $language, 'languages' => ($user['role'] ?? '') === 'super_admin' ? $languageSettings : $activeLanguages, 'translations' => $translations,
         'i18n_translations' => $allTranslations,
         'i18n_catalog' => ($user['role'] ?? '') === 'super_admin' ? $translationCatalog : [], 'user' => $publicUser, 'preview' => $user['_preview'] ?? null, 'permissions' => $permissions, 'players' => $players, 'games' => $games, 'signups' => $rows,
         'seasons' => $seasons, 'my_tickets' => $myTickets, 'announcements' => $permissions['clubhouse.view'] ? $announcements : [], 'matches' => (object) $matches,
