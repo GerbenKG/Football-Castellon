@@ -81,7 +81,7 @@
   const codes=Object.keys(configured);
   if(!configured[translationLanguage]||translationLanguage==='en')translationLanguage=codes.find(code=>code!=='en')||'en';
   const catalog=Object.keys(d.i18n_catalog||{}).sort((a,b)=>a.localeCompare(b));
-  const translations=d.translations||{};
+  const translations=d.i18n_translations?.[translationLanguage]||{};
   const visible=catalog.filter(source=>!translationSearch||source.toLocaleLowerCase().includes(translationSearch.toLocaleLowerCase()));
   const languageRows=codes.map(code=>{const item=configured[code];return `<div class="language-admin-row"><div><strong>${esc(item.name)}</strong><small>${esc(code)} · ${code==='en'?'Source language':'Target language'}</small></div><span class="language-status ${item.active?'is-active':'is-inactive'}">${item.active?'Active':'Inactive'}</span>${code==='en'?'<span class="muted">Required</span>':action(item.active?'Deactivate':'Activate','toggle-language',code)}</div>`;}).join('');
   const translationRows=visible.map((source,index)=>`<div class="translation-admin-row"><div class="translation-source"><strong>${esc(source)}</strong><small>Source line ${index+1}</small></div><textarea rows="2" data-translation-source="${esc(source)}" placeholder="Enter translation…">${esc(translations[source]||'')}</textarea><button type="button" class="btn btn-outline btn-small" data-office-action="save-translation" data-id="${index}">Save</button></div>`).join('');
@@ -130,7 +130,7 @@
    const input=Array.from(document.querySelectorAll('[data-translation-source]')).find(el=>el.dataset.translationSource===source);
    if(!source||!input)throw new Error('Translation line not found.');
    await window.api.post('/api/club.php',{action:'language_translation',code:translationLanguage,source,translation:input.value});
-   d.translations={...(d.translations||{}),[source]:input.value};h.toast('Translation saved.');return;
+   d.i18n_translations=d.i18n_translations||{};d.i18n_translations[translationLanguage]={...(d.i18n_translations[translationLanguage]||{}),[source]:input.value};h.toast('Translation saved.');return;
   }
   if(a==='member-access'){await window.ClubAccess.editPlayer(record);return;}
   if(a==='new-player'||a==='edit-player'){
