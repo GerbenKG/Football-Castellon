@@ -289,9 +289,8 @@ function clubSnapshot(PDO $pdo, array $user, ?string $financeSeason = null): arr
     $translationCatalog = clubRecord($pdo, 'i18n:catalog') ?? [];
     $translations = clubRecord($pdo, 'i18n:translations:' . $language) ?? [];
     $allTranslations = [];
-    if (($user['role'] ?? '') === 'super_admin') {
-        foreach (array_keys($languageSettings) as $code) $allTranslations[$code] = clubRecord($pdo, 'i18n:translations:' . $code) ?? [];
-    }
+    $translationCodes = ($user['role'] ?? '') === 'super_admin' ? array_keys($languageSettings) : array_keys($activeLanguages);
+    foreach ($translationCodes as $code) $allTranslations[$code] = clubRecord($pdo, 'i18n:translations:' . $code) ?? [];
     return ['language' => $language, 'languages' => ($user['role'] ?? '') === 'super_admin' ? $languageSettings : $activeLanguages, 'translations' => $translations,
         'i18n_translations' => $allTranslations,
         'i18n_catalog' => ($user['role'] ?? '') === 'super_admin' ? $translationCatalog : [], 'user' => $publicUser, 'preview' => $user['_preview'] ?? null, 'permissions' => $permissions, 'players' => $players, 'games' => $games, 'signups' => $rows,
