@@ -29,9 +29,56 @@ try {
     switch ($action) {
         case 'language_preference':
             $language = $body['language'] ?? 'en';
-            if (!in_array($language, ['en', 'es'], true)) throw new InvalidArgumentException('Choose English or Spanish');
+            $settings = clubRecord($pdo, 'i18n:languages') ?? ['en'=>['name'=>'English','active'=>true],'es'=>['name'=>'Español','active'=>true]];
+            if (!is_string($language) || !preg_match('/^[a-z]{2,3}(?:-[A-Z]{2})?$/', $language) || empty($settings[$language]['active'])) throw new InvalidArgumentException('Choose an active language');
             clubPut($pdo, 'language:' . $user['id'], 'language_preference', ['language' => $language], $user);
             $result['language'] = $language;
+            break;
+        case 'language_save':
+            if (($user['role'] ?? '') !== 'super_admin') throw new DomainException('Only the Club owner can manage languages');
+            $code = $body['code'] ?? '';
+            $name = trim((string)($body['name'] ?? ''));
+            $active = $body['active'] ?? true;
+            if (!is_string($code) || !preg_match('/^[a-z]{2,3}(?:-[A-Z]{2})?$/', $code)) throw new InvalidArgumentException('Use a valid language code, such as es or nl');
+            if ($name === '' || mb_strlen($name) > 60 || !is_bool($active)) throw new InvalidArgumentException('Enter a language name and activation status');
+            $settings = clubRecord($pdo, 'i18n:languages') ?? ['en'=>['name'=>'English','active'=>true],'es'=>['name'=>'Español','active'=>true]];
+            if ($code === 'en' && !$active) throw new InvalidArgumentException('English must remain active as the source language');
+            $settings[$code] = ['name'=>$name,'active'=>$active];
+            clubPut($pdo, 'i18n:languages', 'i18n_languages', $settings, $user);
+            clubAudit($pdo, $user, 'Language settings updated', ['code'=>$code,'name'=>$name,'active'=>$active]);
+            $result['languages'] = $settings;
+            break;
+        case 'language_collect':
+            if (($user['role'] ?? '') !== 'super_admin') throw new DomainException('Only the Club owner can manage translations');
+            $sources = $body['sources'] ?? [];
+            if (!is_array($sources) || count($sources) > 500) throw new InvalidArgumentException('Collect no more than 500 text entries at a time');
+            $catalog = clubRecord($pdo, 'i18n:catalog') ?? [];
+            foreach ($sources as $source) {
+                if (!is_string($source)) continue;
+                $source = trim(preg_replace('/\\s+/u', ' ', strip_tags($source)));
+                if ($source === '' || mb_strlen($source) > 500 || preg_match('/^[0-9\W_]+$/u', $source)) continue;
+                $catalog[$source] = true;
+            }
+            if (count($catalog) > 10000) throw new InvalidArgumentException('The translation catalogue has reached its 10,000-entry limit');
+            clubPut($pdo, 'i18n:catalog', 'i18n_catalog', $catalog, $user);
+            $result['collected'] = count($sources);
+            $result['catalog_count'] = count($catalog);
+            break;
+        case 'language_translation':
+            if (($user['role'] ?? '') !== 'super_admin') throw new DomainException('Only the Club owner can edit translations');
+            $code = $body['code'] ?? '';
+            $source = trim((string)($body['source'] ?? ''));
+            $translation = trim((string)($body['translation'] ?? ''));
+            $settings = clubRecord($pdo, 'i18n:languages') ?? ['en'=>['name'=>'English','active'=>true],'es'=>['name'=>'Español','active'=>true]];
+            if (!is_string($code) || !isset($settings[$code]) || $code === 'en') throw new InvalidArgumentException('Choose a configured target language');
+            if ($source === '' || mb_strlen($source) > 500 || mb_strlen($translation) > 1000) throw new InvalidArgumentException('Enter a valid source line and translation');
+            $catalog = clubRecord($pdo, 'i18n:catalog') ?? [];
+            $catalog[$source] = true;
+            clubPut($pdo, 'i18n:catalog', 'i18n_catalog', $catalog, $user);
+            $translations = clubRecord($pdo, 'i18n:translations:' . $code) ?? [];
+            $translations[$source] = $translation;
+            clubPut($pdo, 'i18n:translations:' . $code, 'i18n_translations', $translations, $user);
+            $result['saved'] = true;
             break;
         case 'theme_settings':
             if (($user['role'] ?? '') !== 'super_admin') throw new DomainException('Only the Club owner can change the club theme');
