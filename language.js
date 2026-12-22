@@ -367,12 +367,20 @@
     ,'Change club':'Cambiar equipo'
   };
   const lowerTranslations=Object.fromEntries(Object.entries(translations).map(([key,value])=>[key.toLocaleLowerCase('en'),value]));
-  let language='en',observer,catalogTranslations={};
+  let language='en',observer,catalogTranslations={},dynamicTranslations={};
   const originalText=new WeakMap(),lastText=new WeakMap(),originalAttrs=new WeakMap(),lastAttrs=new WeakMap();
   const escapeRegExp=value=>value.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&');
   function translateValue(value){
     if(language==='en')return value;
     if(Object.prototype.hasOwnProperty.call(catalogTranslations,value))return catalogTranslations[value]||value;
+    const normalized=String(value).replace(/\\d+(?:[.,]\\d+)?/g,'{n}').toLocaleLowerCase('en');
+    const dynamic=dynamicTranslations[normalized];
+    if(dynamic){
+      const numbers=String(value).match(/\\d+(?:[.,]\\d+)?/g)||[];
+      let translated=dynamic;
+      for(const number of numbers)translated=translated.replace(/\\d+(?:[.,]\\d+)?/,number);
+      return translated;
+    }
     if(Object.prototype.hasOwnProperty.call(translations,value))return translations[value];
     return language==='es'?(lowerTranslations[String(value).toLocaleLowerCase('en')]||value):value;
   }
@@ -429,6 +437,12 @@
   function setCatalog(next,values){
     language=String(next||language||'en');
     catalogTranslations=values&&typeof values==='object'?values:{};
+    dynamicTranslations={};
+    for(const [source,translation] of Object.entries(catalogTranslations)){
+      if(typeof translation==='string'&&translation&&/\\d/.test(source)){
+        dynamicTranslations[String(source).replace(/\\d+(?:[.,]\\d+)?/g,'{n}').toLocaleLowerCase('en')]=translation;
+      }
+    }
     setLanguage(language);
   }
   function collect(){
