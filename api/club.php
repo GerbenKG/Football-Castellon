@@ -27,6 +27,12 @@ try {
     $pdo->beginTransaction();
     $result = ['ok' => true];
     switch ($action) {
+        case 'language_preference':
+            $language = $body['language'] ?? 'en';
+            if (!in_array($language, ['en', 'es'], true)) throw new InvalidArgumentException('Choose English or Spanish');
+            clubPut($pdo, 'language:' . $user['id'], 'language_preference', ['language' => $language], $user);
+            $result['language'] = $language;
+            break;
         case 'theme_settings':
             if (($user['role'] ?? '') !== 'super_admin') throw new DomainException('Only the Club owner can change the club theme');
             $mode = $body['mode'] ?? 'automatic';
